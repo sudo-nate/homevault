@@ -51,6 +51,24 @@ enum SelfTest {
             check("the Home page shows the new accessory",
                   model.visibleAccessories(model.allAccessories(), page: .home(testHome.uuid)).contains { $0.uuid == uuid })
             check("titles are cleaned", model.accessory(uuid)?.name == "Test Accessory")
+
+            // S-008: the Filter menu narrows the list.
+            var outside = draft
+            outside.name = "Outside Apple Home"
+            outside.inAppleHome = false
+            let outsideID = model.saveNew(outside)
+            model.filter = .inAppleHome
+            check("In Apple Home hides unpaired accessories",
+                  !model.visibleAccessories(model.allAccessories(), page: .allAccessories).contains { $0.uuid == outsideID })
+            check("In Apple Home keeps paired accessories",
+                  model.visibleAccessories(model.allAccessories(), page: .allAccessories).contains { $0.uuid == uuid })
+            model.filter = .notInAppleHome
+            check("Not in Apple Home shows only those",
+                  model.visibleAccessories(model.allAccessories(), page: .allAccessories).map(\.uuid) == [outsideID])
+            model.filter = .all
+            check("All restores both accessories",
+                  model.visibleAccessories(model.allAccessories(), page: .allAccessories).count == before + 2)
+            model.selection = uuid
             check("menu selection mirrors the row", MenuState.shared.selection == uuid)
             check("bad codes are rejected", SetupCodeParser.parse("1234") == nil)
 
@@ -64,7 +82,7 @@ enum SelfTest {
             draft.manufacturer = "Nanoleaf"
             draft.serialNumber = "SN-42"
             model.update(uuid, with: draft)
-            check("editing keeps one accessory", model.allAccessories().count == before + 1)
+            check("editing keeps one accessory", model.allAccessories().count == before + 2)
             check("editing changes the name", model.accessory(uuid)?.name == "Edited Accessory")
             check("editing changes the code", model.accessory(uuid)?.setupCode == "MT:ABC123")
             check("Matter payload stays exact", model.accessory(uuid)?.code?.payload == "MT:ABC123")
@@ -74,8 +92,9 @@ enum SelfTest {
             model.requestDelete(uuid)
             check("delete asks before removing", model.deleteCandidate == uuid)
             model.delete(uuid)
-            check("deleting removes the accessory", model.allAccessories().count == before)
-            check("deleting clears the selection", model.selection == nil)
+            check("deleting removes the accessory", model.allAccessories().count == before + 1)
+            check("deleting advances or clears the selection",
+                  model.selection == nil || model.accessory(model.selection) != nil)
             if let manager = model.undoManager {
                 manager.undo()
                 check("undo restores a deleted accessory", model.accessory(uuid) != nil)
@@ -90,7 +109,7 @@ enum SelfTest {
             model.saveNew(keeper)
             let reopened = Store.makeContainer()
             let reopenedCount = try? reopened.mainContext.fetchCount(FetchDescriptor<Accessory>())
-            check("a fresh container reads the store", reopenedCount == before + 1)
+            check("a fresh container reads the store", reopenedCount == before + 2)
             try? context.save()
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")

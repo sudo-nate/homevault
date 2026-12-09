@@ -68,6 +68,19 @@ struct AccessoryList: View {
         .navigationTitle(page.title(homes: homes))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Picker("Filter", selection: $model.filter) {
+                        ForEach(AccessoryFilter.allCases) { filter in
+                            Text(filter.title).tag(filter)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                }
+                .help("Filter accessories by Apple Home status")
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button("Add Accessory", systemImage: "plus") { model.requestNew() }
                     .help("Add an accessory (Command-N)")
             }

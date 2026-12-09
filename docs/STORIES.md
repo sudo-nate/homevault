@@ -120,6 +120,7 @@ Depends: S-007
 Acceptance:
 - [snap] Clicking `Filter` opens a menu with `All` (checked by default), `In Apple Home`, and `Not in Apple Home`.
 - [self] Selecting a filter updates the visible Accessories list and shows a checkmark on the active choice.
+Status: done
 
 ### S-009 View discovered devices in New Devices
 As the user, I open `New Devices` in the sidebar to see HomeKit/Matter devices in my Homes that do not yet have a saved Setup Code.
