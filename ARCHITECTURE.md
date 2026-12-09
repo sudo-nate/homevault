@@ -17,7 +17,8 @@ the persistence, navigation, and presentation layers on top of it.
 | Rules | `Sources/HomeVaultKit/` | `SetupCodeParser`, `AccessoryCategory`, `ItemTitle` |
 | Models | `Sources/HomeVault/Models.swift` | `Accessory`, `Home`, `Room`, `AccessoryDraft`, `AccessoryBackup` |
 | Store + navigation | `Sources/HomeVault/Models.swift` | `AppModel` (CRUD, selection, sidebar, editor, dialog, undo) |
-| Views | `Sources/HomeVault/UI/`, `ContentView.swift` | `Sidebar`, `AccessoryList`, `AccessoryDetail`, `AccessoryEditor` |
+| Views | `Sources/HomeVault/UI/`, `ContentView.swift` | `Sidebar`, `AccessoryList`, `AccessoryDetail`, `AccessoryEditor`, `DevicePicker` |
+| List rules | `Sources/HomeVault/Models.swift` | `AccessoryFilter`, `AppModel.visibleAccessories(_:page:)` |
 | Theme and grid | `Sources/HomeVault/UI/Theme.swift`, `Grid.swift`, `WindowBehavior.swift` | `Palette`, `Space`, `.noInitialFocus()`, `.fitsContent()` |
 | Test hooks | `Sources/HomeVault/SelfTest.swift`, `Snapshot.swift`, `SeedData.swift` | launch flags and `APP_STORE` only |
 

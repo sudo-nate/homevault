@@ -60,3 +60,43 @@ before M4 (import/export), when the second and third cards gain a second caller.
 - A protocol for the store with one conformer: no test adapter exists yet.
 - Moving SwiftData `@Model` types into `HomeVaultKit`: it would drag SwiftData
   into pure tests for no current gain.
+
+## M2 follow-up (same day)
+
+Survey after M2: `Models.swift` grew to 384 lines (still under the 600-line
+signal), no file over 400 lines otherwise, no duplicate private structs, no
+new fix-log entries. `SelfTest.swift` is the hottest file (8 commits), which is
+expected: each story adds checks there.
+
+### Filter menu appears in two views  [Worth exploring]
+
+Files: `Sources/HomeVault/UI/AccessoryList.swift` (123 lines),
+`Sources/HomeVault/UI/DevicePicker.swift` (90 lines)
+Signal: the same `Menu > Picker` block, including all three titles and the
+inline picker style, is copy-pasted in both views.
+Problem: adding a fourth filter choice or changing its label means editing two
+views; they can drift.
+Proposal: one `AccessoryFilterMenu` view bound to a `Binding<AccessoryFilter>`,
+used by both callers. About 15 lines, one new file.
+Benefits: locality for filter wording; the next view that needs a filter gets
+the same control.
+Proof of same behavior: 33 self-test checks and light/dark snapshots of both
+surfaces unchanged.
+Plan: one commit — add the view, replace both copies.
+
+### AppModel is approaching a split  [Worth exploring]
+
+Files: `Sources/HomeVault/Models.swift` (384 lines)
+Signal: `AppModel` now owns filter state, picker presentation, navigation,
+CRUD, undo, and settings; M3 adds search and copy.
+Problem: a view that only needs `filter` observes a model that also saves data.
+Proposal: unchanged from the card above — separate `VaultStore` from
+`VaultNavigation` when M4 import/export arrives.
+Proof of same behavior: self-test and snapshots unchanged.
+Plan: one commit per step, after M4 makes the second caller real.
+
+### Top recommendation after M2
+
+Still none **Strong**. The filter-menu card is small and safe, but it can wait
+until a third view needs the filter. Continue with M3; revisit at M4 together
+with the existing cards.
