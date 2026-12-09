@@ -1,0 +1,62 @@
+# Architecture review — 2026-12-09
+
+Check-in at the end of M1. Survey: `CLAUDE.md`, `docs/FIXLOG.md`, git hot spots,
+file sizes, duplicate private types. No `ARCHITECTURE.md` or `docs/adr/`
+existed before this review.
+
+## Pairing rules live in the UI target  [Worth exploring]
+
+Files: `Sources/HomeVault/Models.swift` (335 lines), `Sources/HomeVaultKit/SetupCode.swift`
+Signal: pure logic inside a `@MainActor` app type (`PairingProtocol.from`); a
+library target already exists for exactly this kind of rule.
+Problem: a rule that decides HomeKit vs Matter cannot be unit tested without the
+app target, and M4 import/export will need the same decision from another path.
+Proposal: move `PairingProtocol` into `HomeVaultKit` beside `SetupCode` and
+`AccessoryCategory`, and test `from(_:)` there. About 12 lines moved.
+Benefits: one place for pairing vocabulary; no app import in tests.
+Proof of same behavior: existing 7 unit tests and 21 self-test checks.
+Plan: one commit — move the enum, update imports, add the test.
+
+## AppModel mixes navigation with persistence  [Worth exploring]
+
+Files: `Sources/HomeVault/Models.swift` (AppModel, ~150 lines)
+Signal: one `@Observable` object owns selection, sidebar page, editor target,
+delete dialog, undo manager, settings tab, and all CRUD. M2 adds filters and
+home/room management; M4 adds import/export.
+Problem: a view that only needs `settingsTab` observes a model that changes on
+every selection, and a command that needs "delete the selected row" depends on
+UI state to find its target.
+Proposal: two interfaces in the same target — `VaultStore` (CRUD, fetch, undo,
+knows `ModelContext`) and `VaultNavigation` (sidebar, selection, editor, dialog).
+`AppModel` composes both and exposes the old surface during the move.
+Benefits: CRUD becomes callable from the self-test and later the CLI; navigation
+state can change without triggering a store save.
+Proof of same behavior: self-test checks that exercise save, edit, delete, undo,
+and persistence unchanged; light/dark snapshots byte-for-byte.
+Plan: one commit per step — introduce `VaultStore`, move CRUD, then split navigation.
+
+## QR rendering sits beside its view  [Speculative]
+
+Files: `Sources/HomeVault/UI/SetupCodePlaque.swift` (55 lines)
+Signal: Core Image work in the app target.
+Problem: none today. It becomes real when M4 exports a printable QR sheet or a
+CLI writes QR files, and both would need the renderer from a UI file.
+Proposal: move `QRCodeRenderer` into a small `HomeVaultEngine` target with tests
+for payload-to-image determinism.
+Benefits: one renderer for app, export, and CLI.
+Proof of same behavior: snapshot plaques in both modes.
+Plan: one commit — new target, move renderer, update the app import.
+
+## Top recommendation
+
+None is **Strong** today. The app is ~2,000 lines across two targets, no file is
+over 600 lines, and M1 has no repeated bug pattern. Continue with M2 and revisit
+before M4 (import/export), when the second and third cards gain a second caller.
+
+## Considered, not recommended
+
+- Splitting into four targets now: there is no CLI, engine, or second contributor.
+  A hypothetical seam has no adapter to prove it.
+- A protocol for the store with one conformer: no test adapter exists yet.
+- Moving SwiftData `@Model` types into `HomeVaultKit`: it would drag SwiftData
+  into pure tests for no current gain.

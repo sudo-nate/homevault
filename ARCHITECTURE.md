@@ -1,0 +1,56 @@
+# Architecture
+
+## Targets and dependency direction
+
+```text
+HomeVault (SwiftUI app, menus, windows, self-test, snapshots)
+   -> HomeVaultKit (pure rules: setup codes, categories, title cleanup)
+```
+
+`HomeVaultKit` knows nothing about SwiftUI, SwiftData, or AppKit. App code adds
+the persistence, navigation, and presentation layers on top of it.
+
+## Layers
+
+| Layer | Where | Interface |
+| --- | --- | --- |
+| Rules | `Sources/HomeVaultKit/` | `SetupCodeParser`, `AccessoryCategory`, `ItemTitle` |
+| Models | `Sources/HomeVault/Models.swift` | `Accessory`, `Home`, `Room`, `AccessoryDraft`, `AccessoryBackup` |
+| Store + navigation | `Sources/HomeVault/Models.swift` | `AppModel` (CRUD, selection, sidebar, editor, dialog, undo) |
+| Views | `Sources/HomeVault/UI/`, `ContentView.swift` | `Sidebar`, `AccessoryList`, `AccessoryDetail`, `AccessoryEditor` |
+| Theme and grid | `Sources/HomeVault/UI/Theme.swift`, `Grid.swift`, `WindowBehavior.swift` | `Palette`, `Space`, `.noInitialFocus()`, `.fitsContent()` |
+| Test hooks | `Sources/HomeVault/SelfTest.swift`, `Snapshot.swift`, `SeedData.swift` | launch flags and `APP_STORE` only |
+
+Everything runs on the main actor by default (Swift 6.2 `defaultIsolation`).
+Pure rules in `HomeVaultKit` are nonisolated and `Sendable`.
+
+## Seams today
+
+- `APP_STORE` swaps the SwiftData file for tests and snapshots.
+- `APP_ACCENT` swaps the accent theme without editing views.
+- `SetupCodeParser` is the single seam between what a person types and what a
+  phone scans. Unit tests and the self-test call it from outside the views.
+- `AccessoryDraft` is the seam between the editor sheet and the store: Cancel
+  throws the value away, Save applies it in one call.
+
+## Data flow
+
+```text
+menu / toolbar / list  ->  AppModel  ->  ModelContext  ->  HomeVault.store
+                             |
+                             +-> MenuState (ObservableObject) -> menu commands
+```
+
+`AppModel.selection` mirrors into `MenuState` so SwiftUI `Commands`, which do
+not observe `@Observable` models, can enable or disable the Delete item.
+
+## Rules to keep
+
+- Views never hard-code accents, radii, or durations; they use `Palette`,
+  `Space`, and the window behavior modifiers.
+- Selection and lookup use the app's `uuid`, never `persistentModelID`.
+- Every new stored property has a default so an existing store keeps loading.
+- No test or snapshot ever points at the real database in
+  `~/Library/Application Support/HomeVault/`.
+
+See `docs/architecture-review-2026-12-09.md` for candidates to revisit at M4.
