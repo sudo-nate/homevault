@@ -202,6 +202,7 @@ final class AppModel {
     var sidebar: SidebarItem? = .allAccessories
     var filter: AccessoryFilter = .all
     var searchText = ""
+    var copyFeedback = false
     /// `uuid`, not `persistentModelID`: the latter changes on the first save.
     var selection: UUID? {
         didSet { MenuState.shared.update(selection) }
@@ -309,6 +310,20 @@ final class AppModel {
         context.insert(room)
         try? context.save()
         return room
+    }
+
+    /// Copies the canonical code, not the display form, so a phone can pair it.
+    @discardableResult
+    func copyCode(_ uuid: UUID?) -> Bool {
+        guard let code = accessory(uuid)?.code else { return false }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(code.value, forType: .string)
+        copyFeedback = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(1_200))
+            if copyFeedback { copyFeedback = false }
+        }
+        return true
     }
 
     func requestNew() {

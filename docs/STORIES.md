@@ -166,6 +166,7 @@ Screens: 08-edit-device-sheet.png
 Depends: S-003
 Acceptance:
 - [self] Clicking the Setup Code or pressing `Cmd+C` copies the 8-digit code and shows brief `"Copied"` feedback.
+Status: done
 
 ### S-014 Keyboard navigation and menu commands
 As the user, I navigate the sidebar, list, and sheets with standard macOS shortcuts (`Cmd+N`, `Esc`, `Cmd+W`, arrow keys).

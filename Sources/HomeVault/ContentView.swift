@@ -22,10 +22,16 @@ struct ContentView: View {
             AccessoryDetail()
         }
         .task {
-            model.undoManager = undoManager
-            SeedData.insertIfRequested(into: model)
-            SelfTest.runIfRequested(model: model)
-            Snapshot.runIfRequested(model: model, openSettings: openSettings)
+            let appModel = model
+            AppKeyMonitor.shared.onCopy = { [weak appModel] in
+                guard let appModel else { return false }
+                return appModel.copyCode(appModel.selection)
+            }
+            AppKeyMonitor.shared.install()
+            appModel.undoManager = undoManager
+            SeedData.insertIfRequested(into: appModel)
+            SelfTest.runIfRequested(model: appModel)
+            Snapshot.runIfRequested(model: appModel, openSettings: openSettings)
         }
         .sheet(item: $model.editor) { target in
             AccessoryEditor(target: target)

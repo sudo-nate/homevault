@@ -13,3 +13,10 @@
 - Cause: `delete(uuid:)` left `deleteCandidate` set, so the confirmation dialog stayed open and `NSApp.terminate` was refused.
 - Fix: `delete(uuid:)` clears `deleteCandidate` after removing the accessory; `SelfTest.finish` also ends attached sheets.
 - Rule: clear dialog state inside the action that completes it, not only from the Cancel button.
+
+## Command-C silently lost its shortcut
+
+- Symptom: the Copy Setup Code menu item existed but its `NSMenuItem.keyEquivalent` was empty, so Command-C went to the standard Edit > Copy instead.
+- Cause: SwiftUI drops a `.keyboardShortcut` that duplicates a standard menu command.
+- Fix: `AppKeyMonitor` installs a local `NSEvent` monitor for Command-C while no text field has focus, and `AppModel.copyCode` writes the canonical code to the pasteboard with brief feedback.
+- Rule: never rely on a SwiftUI keyboard shortcut already owned by a standard menu item; use a local key monitor or choose a different shortcut.

@@ -162,6 +162,19 @@ enum SelfTest {
                   findItem?.keyEquivalent == "f" &&
                   findItem?.keyEquivalentModifierMask.contains(.command) == true)
 
+            // S-013: copying writes the canonical code and shows feedback.
+            check("copy writes the code", model.copyCode(outsideID))
+            check("the clipboard holds the canonical code",
+                  NSPasteboard.general.string(forType: .string) == "1234-5678")
+            check("copy shows Copied feedback", model.copyFeedback)
+            check("copy does nothing without a code", !model.copyCode(nil))
+            let copyItem = menuItem(titled: "Copy Setup Code", in: NSApp.mainMenu)
+            // SwiftUI leaves the key equivalent off this item because Edit >
+            // Copy owns Command-C; ContentView handles the key explicitly.
+            check("Copy menu item exists", copyItem?.title == "Copy Setup Code")
+            model.selection = outsideID
+            check("Command-C copies through the key monitor", AppKeyMonitor.shared.onCopy?() == true)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

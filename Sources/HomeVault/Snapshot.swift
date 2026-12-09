@@ -52,6 +52,10 @@ enum Snapshot {
                     model.selection = model.allAccessories().first(where: { SetupCodeParser.parse($0.setupCode) != nil })?.uuid
                     try? await Task.sleep(for: .seconds(0.8))
                     capture(to: "\(dir)/detail-\(mode).png")
+                    model.copyFeedback = true
+                    try? await Task.sleep(for: .seconds(0.4))
+                    capture(to: "\(dir)/copy-\(mode).png")
+                    model.copyFeedback = false
                 }
             }
 

@@ -37,10 +37,23 @@ struct AccessoryDetail: View {
                     .frame(maxWidth: .infinity)
                     .gridProbe("detail-plaque", area: "detail")
 
-                Text(accessory.code?.value ?? "No Setup Code")
-                    .font(.system(.callout, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .gridProbe("detail-code", area: "detail")
+                HStack(spacing: Space.sm) {
+                    Button { model.copyCode(accessory.uuid) } label: {
+                        Label(accessory.code?.value ?? "No Setup Code", systemImage: "doc.on.doc")
+                            .font(.system(.callout, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Copy Setup Code (Command-C)")
+                    .disabled(accessory.code == nil)
+                    if model.copyFeedback {
+                        Text("Copied")
+                            .font(.caption)
+                            .foregroundStyle(Palette.accentText)
+                            .accessibilityIdentifier("copied-feedback")
+                    }
+                }
+                .gridProbe("detail-code", area: "detail")
 
                 metadata(accessory, home: home?.name, room: room?.name)
                     .gridProbe("detail-metadata", area: "detail")

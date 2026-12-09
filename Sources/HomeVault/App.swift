@@ -36,6 +36,11 @@ struct HomeVaultApp: App {
                     .keyboardShortcut("n")
             }
             CommandMenu("Accessories") {
+                Button("Copy Setup Code") {
+                    if let uuid = menu.selection { model.copyCode(uuid) }
+                }
+                .disabled(menu.selection == nil)
+                .keyboardShortcut("c")
                 Button("Find Accessory") { SearchFocus.shared.focus() }
                     .keyboardShortcut("f")
                 Button("Pick a Device…") { model.pickerPresented = true }
