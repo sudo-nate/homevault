@@ -20,7 +20,7 @@ UX:
 - States: empty `"No Accessories"` with `"Add Accessory"` button; populated list sorted by Room
 - Words: `"New Devices"`, `"Homes"`, `"Devices"`, `"All Accessories"`, `"Add Accessory"`
 - Access: `Tab` moves between sidebar, list, and detail; VoiceOver announces column roles and badge count.
-Status: todo
+Status: done
 
 ### S-002 Manually add an Accessory with a Setup Code
 As the user, I add a new Accessory manually with a name, Setup Code, Home, Room, and Category.
@@ -37,7 +37,7 @@ UX:
 - States: empty plaque `0000 0000`; error `"Enter an 8-digit HomeKit code or Matter code."` inline under code field; done selects new Accessory
 - Words: `"New Accessory"`, `"Change Code"`, `"Home"`, `"Room"`, `"Category"`, `"Save"`, `"Cancel"`
 - Access: Initial focus on Name field; `Esc` cancels, `Command-Return` saves; VoiceOver labels every picker and the QR plaque.
-Status: todo
+Status: done
 
 ### S-003 View Accessory detail and Setup Code QR plaque
 As the user, I select an Accessory in the list to view its scannable QR Setup Code plaque, numeric code, and metadata in the detail pane.
@@ -53,7 +53,7 @@ UX:
 - States: no selection shows house watermark; selected shows QR plaque, metadata (`Manufacturer`, `Model`, `Serial Number`), and `Notes`
 - Words: `"Setup Code"`, `"Manufacturer"`, `"Model"`, `"Serial Number"`, `"Notes"`, `"Edit…"`
 - Access: Arrow keys move selection in the list and update detail pane; VoiceOver reads the formatted Setup Code digits.
-Status: todo
+Status: done
 
 ### S-004 Edit an Accessory's Setup Code, metadata, and notes
 As the user, I edit an existing Accessory's Setup Code, Manufacturer, Model, Serial Number, Home/Room, or Notes.
@@ -69,7 +69,7 @@ UX:
 - States: error inline if Setup Code is invalid; done updates detail view immediately
 - Words: `"Editing <Name>"`, `"Change Code"`, `"Manufacturer"`, `"Model"`, `"Serial Number"`, `"Notes"`, `"Save"`, `"Cancel"`
 - Access: Logical tab order across fields; `Esc` cancels; VoiceOver announces field labels.
-Status: todo
+Status: done
 
 ### S-005 Delete an Accessory with confirmation
 As the user, I delete an Accessory I no longer own after confirming.
@@ -84,7 +84,7 @@ UX:
 - States: empty state returns when last Accessory is deleted
 - Words: `"Delete <Name>?"`, `"This removes the saved Setup Code from HomePass."`, `"Delete"`, `"Cancel"`
 - Access: `Esc` cancels; destructive button clearly labeled `"Delete"`.
-Status: todo
+Status: done
 
 ### S-006 Persist Accessories, Homes, and Rooms across restarts
 As the user, my saved Accessories, Setup Codes, Homes, and Rooms remain intact after quitting and relaunching the app.
@@ -99,7 +99,7 @@ UX:
 - States: error banner if store fails to open
 - Words: `"Unable to load saved accessories."`
 - Access: N/A (background).
-Status: todo
+Status: done
 
 ---
 

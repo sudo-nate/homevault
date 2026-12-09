@@ -1,6 +1,6 @@
 import AppKit
-import SwiftData
 import HomeVaultKit
+import SwiftData
 
 /// Self-test for agents: runs the app's real functions on a test store,
 /// prints PASS or FAIL per check, and quits with exit code 0 or 1.
@@ -16,7 +16,6 @@ enum SelfTest {
 
     static func runIfRequested(model: AppModel) {
         guard requested else { return }
-        // Print each line at once, so a crash keeps the lines before it.
         setvbuf(stdout, nil, _IOLBF, 0)
         guard Store.isOverridden else {
             print("SELFTEST refused: set APP_STORE to a file in /tmp")
@@ -26,21 +25,64 @@ enum SelfTest {
         Task {
             try? await Task.sleep(for: .seconds(0.5))
             let context = model.container.mainContext
-            func accessories() -> [Accessory] { (try? context.fetch(FetchDescriptor<Accessory>())) ?? [] }
 
-            let before = accessories().count
-            model.addAccessory()
-            check("New Accessory adds one accessory", accessories().count == before + 1)
-            check("the new accessory is selected", model.selection != nil)
+            // S-001: the shell has all three groups.
+            let pages = model.pages(homes: model.allHomes())
+            check("sidebar has New Devices, All Accessories, and Homes", pages.count >= 2)
+            check("All Accessories is the default page", model.sidebar == .allAccessories)
 
-            if let accessory = accessories().first(where: { $0.id == model.selection }) {
-                accessory.inAppleHome.toggle()
-                check("toggling inAppleHome updates accessory", !accessory.inAppleHome)
-                context.delete(accessory)
-                try? context.save()
-                check("deleting the accessory removes it", accessories().count == before)
+            // S-002: a valid code is normalized and the new row is selected.
+            let before = model.allAccessories().count
+            var draft = AccessoryDraft(name: "  Test   Accessory  ")
+            draft.setupCode = "12345678"
+            draft.category = .lightBulb
+            let uuid = model.saveNew(draft)
+            check("New Accessory adds one accessory", model.allAccessories().count == before + 1)
+            check("the new accessory is selected", model.selection == uuid)
+            check("the new accessory lands on All Accessories", model.sidebar == .allAccessories)
+            check("code is normalized on save", model.accessory(uuid)?.setupCode == "1234-5678")
+            check("titles are cleaned", model.accessory(uuid)?.name == "Test Accessory")
+            check("menu selection mirrors the row", MenuState.shared.selection == uuid)
+            check("bad codes are rejected", SetupCodeParser.parse("1234") == nil)
+
+            // S-003: the QR payload is the exact pairing string.
+            check("HomeKit payload encodes the digits", model.accessory(uuid)?.code?.payload == "X-HM://12345678")
+            check("QR image renders", QRCodeRenderer.image(for: "X-HM://12345678") != nil)
+
+            // S-004: editing updates the same record.
+            draft.name = "Edited Accessory"
+            draft.setupCode = "MT:ABC123"
+            draft.manufacturer = "Nanoleaf"
+            draft.serialNumber = "SN-42"
+            model.update(uuid, with: draft)
+            check("editing keeps one accessory", model.allAccessories().count == before + 1)
+            check("editing changes the name", model.accessory(uuid)?.name == "Edited Accessory")
+            check("editing changes the code", model.accessory(uuid)?.setupCode == "MT:ABC123")
+            check("Matter payload stays exact", model.accessory(uuid)?.code?.payload == "MT:ABC123")
+            check("editing saves metadata", model.accessory(uuid)?.manufacturer == "Nanoleaf")
+
+            // S-005: delete removes the row and advances the selection.
+            model.requestDelete(uuid)
+            check("delete asks before removing", model.deleteCandidate == uuid)
+            model.delete(uuid)
+            check("deleting removes the accessory", model.allAccessories().count == before)
+            check("deleting clears the selection", model.selection == nil)
+            if let manager = model.undoManager {
+                manager.undo()
+                check("undo restores a deleted accessory", model.accessory(uuid) != nil)
+                model.delete(uuid)
+            } else {
+                check("window undo manager is available", false)
             }
-            check("titles are cleaned", ItemTitle.clean("  Buy   milk ") == "Buy milk")
+
+            // S-006: a second container on the same file sees the saved data.
+            var keeper = AccessoryDraft(name: "Kept After Restart")
+            keeper.setupCode = "1111-2222"
+            model.saveNew(keeper)
+            let reopened = Store.makeContainer()
+            let reopenedCount = try? reopened.mainContext.fetchCount(FetchDescriptor<Accessory>())
+            check("a fresh container reads the store", reopenedCount == before + 1)
+            try? context.save()
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)

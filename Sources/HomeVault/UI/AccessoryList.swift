@@ -1,0 +1,97 @@
+import HomeVaultKit
+import SwiftData
+import SwiftUI
+
+/// The middle column: accessories grouped by room, with a native List so
+/// arrow keys and Delete work the way people expect on a Mac.
+struct AccessoryList: View {
+    @Environment(AppModel.self) private var model
+    @Query(sort: \Accessory.createdAt, order: .reverse) private var accessories: [Accessory]
+    @Query private var homes: [Home]
+    @Query private var rooms: [Room]
+    let page: SidebarItem
+
+    private var visible: [Accessory] {
+        switch page {
+        case .newDevices:
+            accessories.filter { SetupCodeParser.parse($0.setupCode) == nil }
+        case .allAccessories:
+            accessories
+        case .home(let uuid):
+            accessories.filter { $0.homeUUID == uuid }
+        }
+    }
+
+    private var groups: [(String, [Accessory])] {
+        var result: [(String, [Accessory])] = []
+        for accessory in visible {
+            let room = rooms.first { $0.uuid == accessory.roomUUID }?.name ?? "Unassigned"
+            if let index = result.firstIndex(where: { $0.0 == room }) {
+                result[index].1.append(accessory)
+            } else {
+                result.append((room, [accessory]))
+            }
+        }
+        return result
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        List(selection: $model.selection) {
+            ForEach(groups, id: \.0) { room, items in
+                Section(room) {
+                    ForEach(items) { accessory in
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(accessory.name)
+                                if !accessory.model.isEmpty {
+                                    Text(accessory.model)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        } icon: {
+                            Image(systemName: accessory.categoryValue.symbol)
+                        }
+                        .tag(accessory.uuid)
+                        .contextMenu {
+                            Button("Edit…") { model.requestEdit(accessory.uuid) }
+                            Button("Delete", role: .destructive) { model.requestDelete(accessory.uuid) }
+                        }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if visible.isEmpty { empty }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if page == .newDevices {
+                Button("Manually add a Device") { model.requestNew() }
+                    .controlSize(.large)
+                    .padding(Space.md)
+            }
+        }
+        .navigationTitle(page.title(homes: homes))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Add Accessory", systemImage: "plus") { model.requestNew() }
+                    .help("Add an accessory (Command-N)")
+            }
+        }
+        .onDeleteCommand {
+            if let uuid = model.selection { model.requestDelete(uuid) }
+        }
+    }
+
+    private var empty: some View {
+        ContentUnavailableView {
+            Label(page == .newDevices ? "No New Devices" : "No Accessories",
+                  systemImage: page.symbol)
+        } description: {
+            Text("Try adding a HomeKit or Matter device.")
+        } actions: {
+            Button("Add Accessory") { model.requestNew() }
+        }
+    }
+}

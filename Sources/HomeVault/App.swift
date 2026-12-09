@@ -15,6 +15,7 @@ import SwiftUI
 struct HomeVaultApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel(container: Store.makeContainer())
+    @ObservedObject private var menu = MenuState.shared
 
     var body: some Scene {
         Window("HomeVault", id: "main") {
@@ -31,8 +32,14 @@ struct HomeVaultApp: App {
             SidebarCommands()
             ToolbarCommands()
             CommandGroup(replacing: .newItem) {
-                Button("New Accessory") { model.addAccessory() }
+                Button("New Accessory") { model.requestNew() }
                     .keyboardShortcut("n")
+            }
+            CommandMenu("Accessories") {
+                Button("Delete Accessory") {
+                    if let uuid = menu.selection { model.requestDelete(uuid) }
+                }
+                .disabled(menu.selection == nil)
             }
         }
 
@@ -42,6 +49,18 @@ struct HomeVaultApp: App {
                 .themed()
         }
         .windowResizability(.contentSize)
+    }
+}
+
+/// SwiftUI Commands do not observe @Observable models. Mirror the selection
+/// into an ObservableObject so the Delete item enables as soon as a row is selected.
+@MainActor
+final class MenuState: ObservableObject {
+    static let shared = MenuState()
+    @Published private(set) var selection: UUID?
+
+    func update(_ uuid: UUID?) {
+        if selection != uuid { selection = uuid }
     }
 }
 
@@ -78,7 +97,10 @@ enum Store {
 
     static func makeContainer() -> ModelContainer {
         do {
-            return try ModelContainer(for: Accessory.self, configurations: ModelConfiguration(url: url))
+            return try ModelContainer(
+                for: Accessory.self, Home.self, Room.self,
+                configurations: ModelConfiguration(url: url)
+            )
         } catch {
             fatalError("Could not open the database at \(url.path): \(error)")
         }

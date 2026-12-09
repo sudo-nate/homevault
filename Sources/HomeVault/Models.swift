@@ -1,14 +1,13 @@
+import AppKit
 import Foundation
-import SwiftData
 import HomeVaultKit
+import SwiftData
 
+/// A Home as the person named it. Rooms are kept as lightweight records with
+/// a home id, so an accessory can hold its place without a relationship graph.
 @Model
-final class Accessory {
+final class Home {
     var name: String
-    var notes: String = ""
-    var inAppleHome: Bool = true
-    var createdAt: Date = Date.now
-    /// A stable id for links, sync, and the agent CLI.
     var uuid: UUID = UUID()
 
     init(name: String) {
@@ -16,35 +15,186 @@ final class Accessory {
     }
 }
 
-/// The sidebar pages. Snapshot mode walks through every case.
-enum SidebarItem: String, CaseIterable, Identifiable {
-    case allAccessories, appleHome
+@Model
+final class Room {
+    var name: String
+    var homeUUID: UUID?
+    var uuid: UUID = UUID()
+
+    init(name: String, homeUUID: UUID? = nil) {
+        self.name = name
+        self.homeUUID = homeUUID
+    }
+}
+
+@Model
+final class Accessory {
+    var name: String
+    var uuid: UUID = UUID()
+    var createdAt: Date = Date.now
+
+    var homeUUID: UUID?
+    var roomUUID: UUID?
+    var category: String = AccessoryCategory.none.rawValue
+    var protocolRaw: String = "HomeKit"
+    var inAppleHome: Bool = true
+    var setupCode: String = ""
+
+    var manufacturer: String = ""
+    var model: String = ""
+    var serialNumber: String = ""
+    var notes: String = ""
+    /// A free-form key/value bag. Empty for stores made before Custom Fields.
+    var customFields: [String: String] = [:]
+
+    init(name: String) {
+        self.name = name
+    }
+
+    var categoryValue: AccessoryCategory { AccessoryCategory.from(category) }
+    var protocolValue: PairingProtocol { PairingProtocol.from(protocolRaw) }
+    var code: SetupCode? { SetupCodeParser.parse(setupCode) }
+}
+
+enum PairingProtocol: String, CaseIterable, Sendable, Identifiable {
+    case homeKit = "HomeKit"
+    case matter = "Matter"
 
     var id: String { rawValue }
 
-    var title: String {
+    nonisolated static func from(_ raw: String) -> PairingProtocol {
+        Self.allCases.first { $0.rawValue == raw } ?? .homeKit
+    }
+}
+
+/// What the editor sheet works on. Everything is a value so Cancel can walk away.
+struct AccessoryDraft: Sendable {
+    var name: String = ""
+    var homeUUID: UUID?
+    var roomUUID: UUID?
+    var category: AccessoryCategory = .none
+    var pairingProtocol: PairingProtocol = .homeKit
+    var inAppleHome: Bool = true
+    var setupCode: String = ""
+    var manufacturer: String = ""
+    var model: String = ""
+    var serialNumber: String = ""
+    var notes: String = ""
+
+    static func from(_ accessory: Accessory) -> AccessoryDraft {
+        AccessoryDraft(name: accessory.name,
+                       homeUUID: accessory.homeUUID,
+                       roomUUID: accessory.roomUUID,
+                       category: accessory.categoryValue,
+                       pairingProtocol: accessory.protocolValue,
+                       inAppleHome: accessory.inAppleHome,
+                       setupCode: accessory.setupCode,
+                       manufacturer: accessory.manufacturer,
+                       model: accessory.model,
+                       serialNumber: accessory.serialNumber,
+                       notes: accessory.notes)
+    }
+}
+
+/// The sidebar pages. `home` carries an id so a renamed Home keeps its page.
+enum SidebarItem: Hashable, Sendable {
+    case newDevices
+    case allAccessories
+    case home(UUID)
+
+    /// Stable across renames, and used for snapshots and logging.
+    var id: String {
         switch self {
+        case .newDevices: "newDevices"
+        case .allAccessories: "allAccessories"
+        case .home: "home"
+        }
+    }
+
+    func title(homes: [Home]) -> String {
+        switch self {
+        case .newDevices: "New Devices"
         case .allAccessories: "All Accessories"
-        case .appleHome: "In Apple Home"
+        case .home(let uuid): homes.first { $0.uuid == uuid }?.name ?? "Home"
         }
     }
 
     var symbol: String {
         switch self {
-        case .allAccessories: "square.grid.3x3.fill"
-        case .appleHome: "house"
+        case .newDevices: "exclamationmark.triangle"
+        case .allAccessories: "square.grid.3x3"
+        case .home: "building.2"
         }
     }
 }
 
-/// App-wide state that menus, toolbars, and views share.
+/// Enough of an accessory to put it back if someone undoes a delete.
+struct AccessoryBackup: Sendable {
+    let name: String
+    let uuid: UUID
+    let createdAt: Date
+    let homeUUID: UUID?
+    let roomUUID: UUID?
+    let category: String
+    let protocolRaw: String
+    let inAppleHome: Bool
+    let setupCode: String
+    let manufacturer: String
+    let model: String
+    let serialNumber: String
+    let notes: String
+    let customFields: [String: String]
+
+    init(_ accessory: Accessory) {
+        name = accessory.name
+        uuid = accessory.uuid
+        createdAt = accessory.createdAt
+        homeUUID = accessory.homeUUID
+        roomUUID = accessory.roomUUID
+        category = accessory.category
+        protocolRaw = accessory.protocolRaw
+        inAppleHome = accessory.inAppleHome
+        setupCode = accessory.setupCode
+        manufacturer = accessory.manufacturer
+        model = accessory.model
+        serialNumber = accessory.serialNumber
+        notes = accessory.notes
+        customFields = accessory.customFields
+    }
+}
+
+/// What the editor sheet is editing, kept in app state so commands can open it.
+enum EditorTarget: Identifiable, Sendable {
+    case new
+    case edit(UUID)
+
+    var id: String {
+        switch self {
+        case .new: "new"
+        case .edit(let uuid): uuid.uuidString
+        }
+    }
+}
+
+/// App-wide state shared by views, toolbar, and menu commands.
 @Observable
+@MainActor
 final class AppModel {
     let container: ModelContainer
+
     var sidebar: SidebarItem? = .allAccessories
-    var selection: PersistentIdentifier?
-    /// Settings reopens on the last tab. Test and snapshot runs leave it alone.
-    var settingsTab: SettingsTab = SettingsTab(rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? "") ?? .general {
+    /// `uuid`, not `persistentModelID`: the latter changes on the first save.
+    var selection: UUID? {
+        didSet { MenuState.shared.update(selection) }
+    }
+    var editor: EditorTarget?
+    var deleteCandidate: UUID?
+    /// The window's undo manager, supplied by ContentView, so Cmd+Z reverses a delete.
+    var undoManager: UndoManager?
+
+    var settingsTab: SettingsTab = SettingsTab(
+        rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? ""
+    ) ?? .general {
         didSet { if !Store.isOverridden { UserDefaults.standard.set(settingsTab.rawValue, forKey: "settings.tab") } }
     }
 
@@ -52,12 +202,134 @@ final class AppModel {
         self.container = container
     }
 
-    func addAccessory(name: String = "") {
-        let cleaned = ItemTitle.clean(name)
-        let finalName = cleaned == "New Item" ? "New Accessory" : cleaned
-        let accessory = Accessory(name: finalName)
-        if sidebar == .appleHome { accessory.inAppleHome = true }
-        container.mainContext.insert(accessory)
-        selection = accessory.id
+    var context: ModelContext { container.mainContext }
+
+    /// Fixed pages first, then the person's Homes. Snapshot mode walks this.
+    func pages(homes: [Home]) -> [SidebarItem] {
+        [.newDevices, .allAccessories] + homes.map { .home($0.uuid) }
+    }
+
+    func allHomes() -> [Home] {
+        (try? context.fetch(FetchDescriptor<Home>(sortBy: [SortDescriptor(\.name)]))) ?? []
+    }
+
+    func allAccessories() -> [Accessory] {
+        (try? context.fetch(FetchDescriptor<Accessory>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
+    }
+
+    func accessory(_ uuid: UUID?) -> Accessory? {
+        guard let uuid else { return nil }
+        let predicate = #Predicate<Accessory> { $0.uuid == uuid }
+        return try? context.fetch(FetchDescriptor(predicate: predicate)).first
+    }
+
+    func home(_ uuid: UUID?) -> Home? {
+        guard let uuid else { return nil }
+        let predicate = #Predicate<Home> { $0.uuid == uuid }
+        return try? context.fetch(FetchDescriptor(predicate: predicate)).first
+    }
+
+    func rooms(in home: Home?) -> [Room] {
+        guard let homeUUID = home?.uuid else { return [] }
+        let predicate = #Predicate<Room> { $0.homeUUID == homeUUID }
+        return (try? context.fetch(FetchDescriptor(predicate: predicate))) ?? []
+    }
+
+    func createHome(named name: String) -> Home {
+        let home = Home(name: ItemTitle.clean(name))
+        context.insert(home)
+        try? context.save()
+        return home
+    }
+
+    func createRoom(named name: String, in home: Home) -> Room {
+        let room = Room(name: ItemTitle.clean(name), homeUUID: home.uuid)
+        context.insert(room)
+        try? context.save()
+        return room
+    }
+
+    func requestNew() {
+        editor = .new
+    }
+
+    func requestEdit(_ uuid: UUID) {
+        editor = .edit(uuid)
+    }
+
+    func closeEditor() {
+        editor = nil
+    }
+
+    @discardableResult
+    func saveNew(_ draft: AccessoryDraft) -> UUID {
+        let accessory = Accessory(name: ItemTitle.clean(draft.name))
+        apply(draft, to: accessory)
+        context.insert(accessory)
+        try? context.save()
+        sidebar = .allAccessories
+        selection = accessory.uuid
+        return accessory.uuid
+    }
+
+    func update(_ uuid: UUID, with draft: AccessoryDraft) {
+        guard let accessory = accessory(uuid) else { return }
+        accessory.name = ItemTitle.clean(draft.name)
+        apply(draft, to: accessory)
+        try? context.save()
+        selection = uuid
+    }
+
+    func requestDelete(_ uuid: UUID) {
+        deleteCandidate = uuid
+    }
+
+    func delete(_ uuid: UUID, undo: UndoManager? = nil) {
+        guard let accessory = accessory(uuid) else { return }
+        let backup = AccessoryBackup(accessory)
+        let remaining = allAccessories()
+        context.delete(accessory)
+        try? context.save()
+        deleteCandidate = nil
+        if selection == uuid {
+            selection = remaining.first { $0.uuid != uuid }?.uuid
+        }
+        let manager = undo ?? undoManager ?? NSApp.undoManager
+        manager?.registerUndo(withTarget: self) { model in model.restore(backup) }
+        manager?.setActionName("Delete Accessory")
+    }
+
+    /// Puts a deleted accessory back with its original id and metadata.
+    func restore(_ backup: AccessoryBackup) {
+        let accessory = Accessory(name: backup.name)
+        accessory.uuid = backup.uuid
+        accessory.createdAt = backup.createdAt
+        accessory.homeUUID = backup.homeUUID
+        accessory.roomUUID = backup.roomUUID
+        accessory.category = backup.category
+        accessory.protocolRaw = backup.protocolRaw
+        accessory.inAppleHome = backup.inAppleHome
+        accessory.setupCode = backup.setupCode
+        accessory.manufacturer = backup.manufacturer
+        accessory.model = backup.model
+        accessory.serialNumber = backup.serialNumber
+        accessory.notes = backup.notes
+        accessory.customFields = backup.customFields
+        context.insert(accessory)
+        try? context.save()
+        selection = accessory.uuid
+    }
+
+    private func apply(_ draft: AccessoryDraft, to accessory: Accessory) {
+        accessory.homeUUID = draft.homeUUID
+        accessory.roomUUID = draft.roomUUID
+        accessory.category = draft.category.rawValue
+        accessory.protocolRaw = draft.pairingProtocol.rawValue
+        accessory.inAppleHome = draft.inAppleHome
+        accessory.setupCode = SetupCodeParser.parse(draft.setupCode)?.value ?? draft.setupCode
+        accessory.manufacturer = draft.manufacturer
+        accessory.model = draft.model
+        accessory.serialNumber = draft.serialNumber
+        accessory.notes = draft.notes
     }
 }

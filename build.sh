@@ -9,6 +9,12 @@
 set -euo pipefail
 here=${0:A:h}
 name="HomeVault"
+
+# SwiftData's macro plugin ships with Xcode, not the Command Line Tools.
+# Use Xcode when it is installed, unless the caller chose a developer dir.
+if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
 scratch="$HOME/Library/Developer/$name/build"
 config=release
 [[ " $* " == *" --debug "* ]] && config=debug

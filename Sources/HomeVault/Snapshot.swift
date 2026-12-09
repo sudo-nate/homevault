@@ -1,19 +1,20 @@
 import AppKit
+import HomeVaultKit
 import IOKit.pwr_mgt
 import SwiftUI
 
 /// Screenshot mode for agents.
 ///   APP_STORE=/tmp/test.store APP_SNAPSHOT=/tmp/shots ~/Applications/HomeVault.app/Contents/MacOS/HomeVault
 /// writes <page>-light.png and <page>-dark.png for every sidebar page, and
-/// settings-<tab>-light.png and settings-<tab>-dark.png for every Settings tab, then quits.
-/// Each PNG gets a <page>-<mode>-layout.json with the grid probes (tools/check-layout.swift).
-/// APP_SNAPSHOT_PAGES=all,starred limits the pages. Add "settings" to include Settings.
-/// Add APP_ACCENT=<id> to see the pages in another accent.
+/// settings-<tab>-light.png and settings-<tab>-dark.png for every Settings tab,
+/// plus editor-new and editor-edit sheets, then quits.
+/// Each PNG gets a <page>-<mode>-layout.json with the grid probes.
+/// APP_SNAPSHOT_PAGES=newDevices,allAccessories,home,editor-new,editor-edit,settings
+/// limits what is captured.
 enum Snapshot {
     static func runIfRequested(model: AppModel, openSettings: OpenSettingsAction) {
         let env = ProcessInfo.processInfo.environment
         guard let dir = env["APP_SNAPSHOT"], !dir.isEmpty else { return }
-        // Snapshots never run against the real database.
         guard Store.isOverridden else {
             print("SNAPSHOT refused: set APP_STORE to a file in /tmp")
             NSApp.terminate(nil)
@@ -30,14 +31,53 @@ enum Snapshot {
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn), "Snapshots" as CFString, &awake)
             try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
             try? await Task.sleep(for: .seconds(1.5))
+
+            let pages = model.pages(homes: model.allHomes())
             for mode in ["light", "dark"] {
                 NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
-                for page in SidebarItem.allCases where only?.contains(page.rawValue) ?? true {
+                for page in pages where only?.contains(page.id) ?? true {
                     model.sidebar = page
+                    model.selection = nil
                     try? await Task.sleep(for: .seconds(0.8))
-                    capture(to: "\(dir)/\(page.rawValue)-\(mode).png")
+                    capture(to: "\(dir)/\(page.id)-\(mode).png")
                 }
             }
+
+            // A selected accessory shows the QR plaque and metadata. The page
+            // captures above keep the empty-state watermark for comparison.
+            if only == nil || only?.contains("detail") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    model.sidebar = .allAccessories
+                    model.selection = model.allAccessories().first(where: { SetupCodeParser.parse($0.setupCode) != nil })?.uuid
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/detail-\(mode).png")
+                }
+            }
+
+            if only == nil || only?.contains("editor-new") == true || only?.contains("editor-edit") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    if only?.contains("editor-new") ?? true {
+                        model.requestNew()
+                        try? await Task.sleep(for: .seconds(0.9))
+                        capture(to: "\(dir)/editor-new-\(mode).png", window: sheetWindow())
+                        model.closeEditor()
+                        try? await Task.sleep(for: .seconds(0.5))
+                    }
+                    if only?.contains("editor-edit") ?? true,
+                       let accessory = model.allAccessories().first(where: { SetupCodeParser.parse($0.setupCode) != nil }) {
+                        model.sidebar = .allAccessories
+                        model.selection = accessory.uuid
+                        model.requestEdit(accessory.uuid)
+                        try? await Task.sleep(for: .seconds(0.9))
+                        capture(to: "\(dir)/editor-edit-\(mode).png", window: sheetWindow())
+                        model.closeEditor()
+                        try? await Task.sleep(for: .seconds(0.5))
+                    }
+                }
+            }
+
             if only == nil || only?.contains("settings") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
                 openSettings()
@@ -57,6 +97,10 @@ enum Snapshot {
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }
             NSApp.terminate(nil)
         }
+    }
+
+    private static func sheetWindow() -> NSWindow? {
+        NSApp.windows.first { $0.isSheet && $0.isVisible }
     }
 
     /// Captures the real window with screencapture, so glass, sidebars, and

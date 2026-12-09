@@ -1,0 +1,15 @@
+# Fix log
+
+## SwiftData macro plugin not found
+
+- Symptom: `./build.sh` failed with `external macro implementation type 'SwiftDataMacros.PersistentModelMacro' could not be found`, even though the scaffold was unchanged.
+- Cause: `xcode-select` pointed at the Command Line Tools, which do not ship the SwiftData macro plugin. Xcode is installed at `/Applications/Xcode.app`.
+- Fix: `build.sh` exports `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` when Xcode exists and the caller did not choose a developer dir.
+- Rule: build SwiftData apps with Xcode's developer dir; never rely on the Command Line Tools for `@Model`.
+
+## Self-test hung after finishing
+
+- Symptom: every self-test check printed PASS, but the app never quit.
+- Cause: `delete(uuid:)` left `deleteCandidate` set, so the confirmation dialog stayed open and `NSApp.terminate` was refused.
+- Fix: `delete(uuid:)` clears `deleteCandidate` after removing the accessory; `SelfTest.finish` also ends attached sheets.
+- Rule: clear dialog state inside the action that completes it, not only from the Cancel button.
