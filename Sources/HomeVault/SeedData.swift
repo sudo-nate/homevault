@@ -17,6 +17,8 @@ enum SeedData {
 
         let home = Home(name: "cockloft")
         context.insert(home)
+        // An empty Home so snapshots show the "No Devices in <Home>" state.
+        context.insert(Home(name: "Studio"))
         let roomNames = ["Bathroom", "Bedroom", "Entrance", "Kitchen", "Living Room"]
         var rooms: [String: Room] = [:]
         for name in roomNames {

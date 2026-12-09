@@ -111,6 +111,7 @@ Screens: 03-home-cockloft.png
 Depends: S-006
 Acceptance:
 - [snap] Selecting a Home highlights it in the sidebar and shows `"No Devices in <Home>"` when empty, or room-grouped cards when populated.
+Status: done
 
 ### S-008 Filter Accessories by Apple Home status
 As the user, I click the `Filter` button to filter by `All`, `In Apple Home`, or `Not in Apple Home`.

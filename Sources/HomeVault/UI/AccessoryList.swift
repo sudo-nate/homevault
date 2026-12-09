@@ -12,14 +12,7 @@ struct AccessoryList: View {
     let page: SidebarItem
 
     private var visible: [Accessory] {
-        switch page {
-        case .newDevices:
-            accessories.filter { SetupCodeParser.parse($0.setupCode) == nil }
-        case .allAccessories:
-            accessories
-        case .home(let uuid):
-            accessories.filter { $0.homeUUID == uuid }
-        }
+        model.visibleAccessories(accessories, page: page)
     }
 
     private var groups: [(String, [Accessory])] {
@@ -86,12 +79,20 @@ struct AccessoryList: View {
 
     private var empty: some View {
         ContentUnavailableView {
-            Label(page == .newDevices ? "No New Devices" : "No Accessories",
-                  systemImage: page.symbol)
+            Label(emptyTitle, systemImage: page.symbol)
         } description: {
             Text("Try adding a HomeKit or Matter device.")
         } actions: {
             Button("Add Accessory") { model.requestNew() }
+        }
+    }
+
+    private var emptyTitle: String {
+        switch page {
+        case .newDevices: "No New Devices"
+        case .allAccessories: "No Accessories"
+        case .home(let uuid):
+            "No Devices in \(model.home(uuid)?.name ?? "this Home")"
         }
     }
 }

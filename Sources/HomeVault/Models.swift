@@ -163,6 +163,23 @@ struct AccessoryBackup: Sendable {
     }
 }
 
+/// The three choices in the Filter menu. `all` is checked on launch.
+enum AccessoryFilter: String, CaseIterable, Sendable, Identifiable {
+    case all
+    case inAppleHome
+    case notInAppleHome
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .inAppleHome: "In Apple Home"
+        case .notInAppleHome: "Not in Apple Home"
+        }
+    }
+}
+
 /// What the editor sheet is editing, kept in app state so commands can open it.
 enum EditorTarget: Identifiable, Sendable {
     case new
@@ -183,6 +200,7 @@ final class AppModel {
     let container: ModelContainer
 
     var sidebar: SidebarItem? = .allAccessories
+    var filter: AccessoryFilter = .all
     /// `uuid`, not `persistentModelID`: the latter changes on the first save.
     var selection: UUID? {
         didSet { MenuState.shared.update(selection) }
@@ -207,6 +225,36 @@ final class AppModel {
     /// Fixed pages first, then the person's Homes. Snapshot mode walks this.
     func pages(homes: [Home]) -> [SidebarItem] {
         [.newDevices, .allAccessories] + homes.map { .home($0.uuid) }
+    }
+
+    /// The single filter applied wherever accessories are listed. Kept here so
+    /// the list, the Filter menu, and the self-test see the same result.
+    func visibleAccessories(_ all: [Accessory], page: SidebarItem) -> [Accessory] {
+        let scoped: [Accessory]
+        switch page {
+        case .newDevices:
+            scoped = all.filter { SetupCodeParser.parse($0.setupCode) == nil }
+        case .allAccessories:
+            scoped = all
+        case .home(let uuid):
+            scoped = all.filter { $0.homeUUID == uuid }
+        }
+        switch filter {
+        case .all: return scoped
+        case .inAppleHome: return scoped.filter(\.inAppleHome)
+        case .notInAppleHome: return scoped.filter { !$0.inAppleHome }
+        }
+    }
+
+    /// A file-safe name for a snapshot of one page, including each Home.
+    func pageID(_ page: SidebarItem) -> String {
+        switch page {
+        case .home(let uuid):
+            let name = home(uuid)?.name.lowercased() ?? "home"
+            return "home-" + name.replacingOccurrences(of: " ", with: "-")
+        default:
+            return page.id
+        }
     }
 
     func allHomes() -> [Home] {

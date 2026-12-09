@@ -39,7 +39,7 @@ enum Snapshot {
                     model.sidebar = page
                     model.selection = nil
                     try? await Task.sleep(for: .seconds(0.8))
-                    capture(to: "\(dir)/\(page.id)-\(mode).png")
+                    capture(to: "\(dir)/\(model.pageID(page))-\(mode).png")
                 }
             }
 

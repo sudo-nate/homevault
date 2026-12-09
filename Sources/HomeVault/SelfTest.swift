@@ -31,16 +31,25 @@ enum SelfTest {
             check("sidebar has New Devices, All Accessories, and Homes", pages.count >= 2)
             check("All Accessories is the default page", model.sidebar == .allAccessories)
 
+            // S-007: a Home page shows only its own accessories.
+            let testHome = model.createHome(named: "cockloft")
+            let emptyHome = model.createHome(named: "Studio")
+            check("an empty Home has no accessories",
+                  model.visibleAccessories(model.allAccessories(), page: .home(emptyHome.uuid)).isEmpty)
+
             // S-002: a valid code is normalized and the new row is selected.
             let before = model.allAccessories().count
             var draft = AccessoryDraft(name: "  Test   Accessory  ")
             draft.setupCode = "12345678"
             draft.category = .lightBulb
+            draft.homeUUID = testHome.uuid
             let uuid = model.saveNew(draft)
             check("New Accessory adds one accessory", model.allAccessories().count == before + 1)
             check("the new accessory is selected", model.selection == uuid)
             check("the new accessory lands on All Accessories", model.sidebar == .allAccessories)
             check("code is normalized on save", model.accessory(uuid)?.setupCode == "1234-5678")
+            check("the Home page shows the new accessory",
+                  model.visibleAccessories(model.allAccessories(), page: .home(testHome.uuid)).contains { $0.uuid == uuid })
             check("titles are cleaned", model.accessory(uuid)?.name == "Test Accessory")
             check("menu selection mirrors the row", MenuState.shared.selection == uuid)
             check("bad codes are rejected", SetupCodeParser.parse("1234") == nil)
