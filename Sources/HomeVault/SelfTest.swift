@@ -26,19 +26,19 @@ enum SelfTest {
         Task {
             try? await Task.sleep(for: .seconds(0.5))
             let context = model.container.mainContext
-            func items() -> [Item] { (try? context.fetch(FetchDescriptor<Item>())) ?? [] }
+            func accessories() -> [Accessory] { (try? context.fetch(FetchDescriptor<Accessory>())) ?? [] }
 
-            let before = items().count
-            model.addItem()
-            check("New Item adds one item", items().count == before + 1)
-            check("the new item is selected", model.selection != nil)
+            let before = accessories().count
+            model.addAccessory()
+            check("New Accessory adds one accessory", accessories().count == before + 1)
+            check("the new accessory is selected", model.selection != nil)
 
-            if let item = items().first(where: { $0.id == model.selection }) {
-                item.isStarred.toggle()
-                check("starring an item marks it starred", item.isStarred)
-                context.delete(item)
+            if let accessory = accessories().first(where: { $0.id == model.selection }) {
+                accessory.inAppleHome.toggle()
+                check("toggling inAppleHome updates accessory", !accessory.inAppleHome)
+                context.delete(accessory)
                 try? context.save()
-                check("deleting the item removes it", items().count == before)
+                check("deleting the accessory removes it", accessories().count == before)
             }
             check("titles are cleaned", ItemTitle.clean("  Buy   milk ") == "Buy milk")
 

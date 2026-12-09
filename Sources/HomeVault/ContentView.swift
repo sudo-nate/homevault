@@ -9,10 +9,10 @@ struct ContentView: View {
         NavigationSplitView {
             sidebar
         } content: {
-            ItemList(page: model.sidebar ?? .all)
+            AccessoryList(page: model.sidebar ?? .allAccessories)
                 .navigationSplitViewColumnWidth(min: 260, ideal: 320)
         } detail: {
-            ItemDetail()
+            AccessoryDetail()
         }
         .task {
             SeedData.insertIfRequested(into: model)
@@ -31,61 +31,61 @@ struct ContentView: View {
     }
 }
 
-struct ItemList: View {
+struct AccessoryList: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
-    @Query(sort: \Item.createdAt, order: .reverse) private var items: [Item]
+    @Query(sort: \Accessory.createdAt, order: .reverse) private var accessories: [Accessory]
     let page: SidebarItem
 
-    private var visible: [Item] {
-        page == .starred ? items.filter(\.isStarred) : items
+    private var visible: [Accessory] {
+        page == .appleHome ? accessories.filter(\.inAppleHome) : accessories
     }
 
     var body: some View {
         @Bindable var model = model
-        List(visible, selection: $model.selection) { item in
-            Label(item.title, systemImage: item.isStarred ? "star.fill" : "circle")
-                .tag(item.id)
+        List(visible, selection: $model.selection) { accessory in
+            Label(accessory.name, systemImage: accessory.inAppleHome ? "house.fill" : "square.grid.3x3")
+                .tag(accessory.id)
                 .contextMenu {
-                    Button("Delete", role: .destructive) { context.delete(item) }
+                    Button("Delete", role: .destructive) { context.delete(accessory) }
                 }
         }
         .overlay {
             if visible.isEmpty {
                 ContentUnavailableView(
-                    "No Items",
+                    "No Accessories",
                     systemImage: page.symbol,
-                    description: Text("Press Command-N to add one.")
+                    description: Text("Try adding a HomeKit or Matter device.")
                 )
             }
         }
         .navigationTitle(page.title)
         .toolbar {
             ToolbarItem {
-                Button("New Item", systemImage: "plus") { model.addItem() }
-                    .help("Add an item (Command-N)")
+                Button("Add Accessory", systemImage: "plus") { model.addAccessory() }
+                    .help("Add an accessory (Command-N)")
             }
         }
     }
 }
 
-struct ItemDetail: View {
+struct AccessoryDetail: View {
     @Environment(AppModel.self) private var model
-    @Query private var items: [Item]
+    @Query private var accessories: [Accessory]
 
     var body: some View {
-        if let item = items.first(where: { $0.id == model.selection }) {
-            @Bindable var item = item
+        if let accessory = accessories.first(where: { $0.id == model.selection }) {
+            @Bindable var accessory = accessory
             Form {
-                TextField("Title", text: $item.title)
-                Toggle("Starred", isOn: $item.isStarred)
-                TextField("Notes", text: $item.notes, axis: .vertical)
+                TextField("Name", text: $accessory.name)
+                Toggle("In Apple Home", isOn: $accessory.inAppleHome)
+                TextField("Notes", text: $accessory.notes, axis: .vertical)
                     .lineLimit(4...)
             }
             .formStyle(.grouped)
-            } else {
-            ContentUnavailableView("No Selection", systemImage: "sidebar.right")
+        } else {
+            ContentUnavailableView("No Selection", systemImage: "house")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+        }
     }
 }

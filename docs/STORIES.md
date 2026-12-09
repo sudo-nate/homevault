@@ -1,0 +1,228 @@
+# HomePass Clone — User Stories
+
+Built from [docs/screens/INDEX.md](screens/INDEX.md).
+
+---
+
+## M1 Core Loop
+
+### S-001 Launch into the three-column shell
+As the user, I open the app and see the sidebar (`Maintenance`, `Homes`, `Devices`), the Accessories list, and the detail pane.
+Screens: 01-main.png, 10-main-light.png
+Acceptance:
+- [snap] Sidebar shows `New Devices` (with badge count), `Homes`, and `All Accessories` selected by default.
+- [snap] Middle pane shows `"No Accessories"` and `"Try adding a HomeKit or Matter device."` when empty.
+- [snap] Detail pane shows a subtle centered house watermark when no Accessory is selected.
+- [snap] Light and Dark Mode both render legible text and surfaces.
+UX:
+- Flow: Launch app -> lands on `All Accessories` in three-column split view -> select sidebar item or click `+`
+- Surface: Sidebar page (main `NavigationSplitView` shell)
+- States: empty `"No Accessories"` with `"Add Accessory"` button; populated list sorted by Room
+- Words: `"New Devices"`, `"Homes"`, `"Devices"`, `"All Accessories"`, `"Add Accessory"`
+- Access: `Tab` moves between sidebar, list, and detail; VoiceOver announces column roles and badge count.
+Status: todo
+
+### S-002 Manually add an Accessory with a Setup Code
+As the user, I add a new Accessory manually with a name, Setup Code, Home, Room, and Category.
+Screens: 11-manual-add-device.png
+Depends: S-001
+Acceptance:
+- [snap] Clicking `"Add Accessory"` (`+`) or `"Manually add a Device"` opens the `"New Accessory"` sheet with `Cancel` and `Save`.
+- [self] Entering an 8-digit HomeKit Setup Code (`XXXX-XXXX`) or Matter code updates the live QR code plaque.
+- [unit] Invalid Setup Codes (wrong length or non-numeric HomeKit code) show an inline validation error and disable `Save`.
+- [self] Clicking `Save` dismisses the sheet, adds the Accessory to `All Accessories`, and selects it in the detail pane.
+UX:
+- Flow: `+` or `Command-N` -> `"New Accessory"` sheet -> name + `"Change Code"` + Home/Room/Category -> `Return` or `Save` adds row and closes sheet (`Esc` cancels)
+- Surface: Sheet (one short task that must finish or cancel before going on)
+- States: empty plaque `0000 0000`; error `"Enter an 8-digit HomeKit code or Matter code."` inline under code field; done selects new Accessory
+- Words: `"New Accessory"`, `"Change Code"`, `"Home"`, `"Room"`, `"Category"`, `"Save"`, `"Cancel"`
+- Access: Initial focus on Name field; `Esc` cancels, `Command-Return` saves; VoiceOver labels every picker and the QR plaque.
+Status: todo
+
+### S-003 View Accessory detail and Setup Code QR plaque
+As the user, I select an Accessory in the list to view its scannable QR Setup Code plaque, numeric code, and metadata in the detail pane.
+Screens: 01-main.png, 08-edit-device-sheet.png
+Depends: S-002
+Acceptance:
+- [snap] Selecting an Accessory displays its name, Category icon, Home/Room, scannable QR Setup Code plaque, and numeric code in the right detail pane.
+- [snap] The QR plaque uses high-contrast black-on-white framing in both Light and Dark Mode so a phone camera can scan it.
+- [unit] QR image generation encodes the exact HomeKit (`X-HM://...`) or Matter (`MT:...`) payload for the stored Setup Code.
+UX:
+- Flow: Click Accessory card/row -> detail pane updates immediately -> scan QR or click `"Edit…"`
+- Surface: Inspector / detail column (shows details of the selection while people keep working)
+- States: no selection shows house watermark; selected shows QR plaque, metadata (`Manufacturer`, `Model`, `Serial Number`), and `Notes`
+- Words: `"Setup Code"`, `"Manufacturer"`, `"Model"`, `"Serial Number"`, `"Notes"`, `"Edit…"`
+- Access: Arrow keys move selection in the list and update detail pane; VoiceOver reads the formatted Setup Code digits.
+Status: todo
+
+### S-004 Edit an Accessory's Setup Code, metadata, and notes
+As the user, I edit an existing Accessory's Setup Code, Manufacturer, Model, Serial Number, Home/Room, or Notes.
+Screens: 08-edit-device-sheet.png
+Depends: S-003
+Acceptance:
+- [snap] Opening Edit shows `"Editing <Name>"` with `Cancel`, `Save`, the QR plaque + `"Change Code"`, metadata fields, and `Notes`.
+- [self] Changing any field and clicking `Save` updates the Accessory in the list and detail pane.
+- [self] Clicking `Cancel` or pressing `Esc` discards unsaved changes.
+UX:
+- Flow: Detail `"Edit…"` or double-click card -> `"Editing <Name>"` sheet -> edit fields -> `Save` updates detail (`Esc` cancels)
+- Surface: Sheet (one short task that must finish or cancel before going on)
+- States: error inline if Setup Code is invalid; done updates detail view immediately
+- Words: `"Editing <Name>"`, `"Change Code"`, `"Manufacturer"`, `"Model"`, `"Serial Number"`, `"Notes"`, `"Save"`, `"Cancel"`
+- Access: Logical tab order across fields; `Esc` cancels; VoiceOver announces field labels.
+Status: todo
+
+### S-005 Delete an Accessory with confirmation
+As the user, I delete an Accessory I no longer own after confirming.
+Screens: 01-main.png
+Depends: S-003
+Acceptance:
+- [self] Choosing Delete (menu, `Delete` key, or context menu) opens a confirmation dialog `"Delete <Name>?"` with `"Delete"` and `"Cancel"`.
+- [self] Confirming removes the Accessory from the list and clears or advances the detail selection.
+UX:
+- Flow: Select Accessory -> `Edit > Delete` or `Backspace` -> confirmation dialog -> `"Delete"` removes Accessory (`Esc` cancels)
+- Surface: Confirmation dialog (rare action that destroys data and cannot be undone)
+- States: empty state returns when last Accessory is deleted
+- Words: `"Delete <Name>?"`, `"This removes the saved Setup Code from HomePass."`, `"Delete"`, `"Cancel"`
+- Access: `Esc` cancels; destructive button clearly labeled `"Delete"`.
+Status: todo
+
+### S-006 Persist Accessories, Homes, and Rooms across restarts
+As the user, my saved Accessories, Setup Codes, Homes, and Rooms remain intact after quitting and relaunching the app.
+Screens: 01-main.png
+Depends: S-002
+Acceptance:
+- [unit] Saving, editing, and deleting an Accessory persists to local SwiftData storage.
+- [self] Relaunching the app restores all saved Accessories, Homes, and Rooms without data loss.
+UX:
+- Flow: Automatic on every Save/Delete; no user action required
+- Surface: Inline / background persistence
+- States: error banner if store fails to open
+- Words: `"Unable to load saved accessories."`
+- Access: N/A (background).
+Status: todo
+
+---
+
+## M2 Organize & Discover
+
+### S-007 Browse Accessories by Home in the sidebar
+As the user, I click a Home under `Homes` in the sidebar to view only Accessories in that Home, grouped by Room.
+Screens: 03-home-cockloft.png
+Depends: S-006
+Acceptance:
+- [snap] Selecting a Home highlights it in the sidebar and shows `"No Devices in <Home>"` when empty, or room-grouped cards when populated.
+
+### S-008 Filter Accessories by Apple Home status
+As the user, I click the `Filter` button to filter by `All`, `In Apple Home`, or `Not in Apple Home`.
+Screens: 05-filter-menu.png
+Depends: S-007
+Acceptance:
+- [snap] Clicking `Filter` opens a menu with `All` (checked by default), `In Apple Home`, and `Not in Apple Home`.
+- [self] Selecting a filter updates the visible Accessories list and shows a checkmark on the active choice.
+
+### S-009 View discovered devices in New Devices
+As the user, I open `New Devices` in the sidebar to see HomeKit/Matter devices in my Homes that do not yet have a saved Setup Code.
+Screens: 02-new-devices.png, 09-new-devices-light.png
+Depends: S-007
+Acceptance:
+- [snap] `New Devices` shows a badge with the count of unlinked devices and groups cards by Home and Room.
+- [snap] Clicking any unlinked device card opens `"Editing <Name>"` to attach its Setup Code; once saved, it moves out of `New Devices`.
+
+### S-010 Pick a discovered device from Add Device sheet
+As the user, I click `+` (`Add Device`) to open `"Pick a Device"`, filter it if needed, and select a discovered device or switch to manual entry.
+Screens: 04-add-device.png
+Depends: S-009
+Acceptance:
+- [snap] Clicking `+` opens the `"Pick a Device"` sheet with `Cancel`, `Filter`, and room-grouped device cards.
+- [self] Selecting a card opens `"Editing <Name>"` pre-filled with its Home, Room, Category, and metadata.
+
+### S-011 Manage Homes and Rooms
+As the user, I create or rename Homes and Rooms when adding or organizing Accessories manually.
+Screens: 11-manual-add-device.png
+Depends: S-002
+Acceptance:
+- [self] Users can add a new Home or Room inline from the Home/Room picker when none exist yet.
+
+---
+
+## M3 Speed & Search
+
+### S-012 Search Accessories
+As the user, I type in a search field (`Cmd+F`) to filter Accessories by name, room, manufacturer, or model.
+Screens: 01-main.png
+Depends: S-003
+Acceptance:
+- [self] Pressing `Cmd+F` focuses search and filters the Accessories list live as the user types.
+
+### S-013 Copy Setup Code with one click or Cmd+C
+As the user, I copy the selected Accessory's Setup Code to the clipboard with a single click or `Cmd+C`.
+Screens: 08-edit-device-sheet.png
+Depends: S-003
+Acceptance:
+- [self] Clicking the Setup Code or pressing `Cmd+C` copies the 8-digit code and shows brief `"Copied"` feedback.
+
+### S-014 Keyboard navigation and menu commands
+As the user, I navigate the sidebar, list, and sheets with standard macOS shortcuts (`Cmd+N`, `Esc`, `Cmd+W`, arrow keys).
+Screens: 01-main.png
+Depends: S-002, S-003
+Acceptance:
+- [self] `Cmd+N` opens New Accessory, `Esc` dismisses active sheets/menus, and `File`/`Edit`/`View`/`Window` menu commands work.
+
+---
+
+## M4 Data & System
+
+### S-015 Export Accessories backup
+As the user, I export all saved Accessories and Setup Codes as JSON (and/or printable PDF of QR codes) from `File > Export As…` or `Settings > Data Export`.
+Screens: 06-settings.png
+Depends: S-006
+Acceptance:
+- [unit] Exported JSON contains all Accessories, Homes, Rooms, Setup Codes, and metadata.
+- [self] Export opens a standard macOS save panel and writes a valid file.
+
+### S-016 Import Accessories backup
+As the user, I import a previously exported HomePass JSON backup to restore my codes.
+Screens: 06-settings.png
+Depends: S-015
+Acceptance:
+- [unit] Importing valid JSON restores missing Accessories without duplicating existing ones.
+
+### S-017 Custom Fields on Accessories
+As the user, I define custom key/value fields (e.g. Purchase Date, Warranty, IP Address) in Settings and fill them in on any Accessory.
+Screens: 06-settings.png, 08-edit-device-sheet.png
+Depends: S-004
+Acceptance:
+- [self] Adding a Custom Field in Settings makes it editable in `"Editing <Name>"` and visible in the detail pane.
+
+---
+
+## M5 Polish
+
+### S-018 Settings window
+As the user, I open `HomePass > Settings…` (`Cmd+,`) to access Data Export, Import, and Custom Fields without paywall locks.
+Screens: 06-settings.png
+Depends: S-015, S-017
+Acceptance:
+- [snap] Settings opens in a clean 400pt-wide grouped window with `Custom Fields` and `Data Export` unlocked and functional.
+
+### S-019 About window
+As the user, I open `HomePass > About HomePass` to see the app icon, name, and version.
+Screens: 07-about.png
+Depends: S-001
+Acceptance:
+- [snap] About window displays the app icon, title, and version string.
+
+### S-020 App icon and Light/Dark Mode polish
+As the user, the app has a custom macOS icon and polished Light/Dark Mode styling across all views.
+Screens: 07-about.png, 09-new-devices-light.png, 10-main-light.png
+Depends: S-001
+Acceptance:
+- [snap] App icon renders cleanly and all main/sheet views look crisp in both Light and Dark Mode.
+
+---
+
+## Dropped
+
+- **HomePass+ subscription & 3-day free trial upsell banner** (`06-settings.png`) — Vendor monetization; all features (`Custom Fields`, `Data Export`) are unlocked by default.
+- **Rate HomePass / Share HomePass / Contact Developer** (`06-settings.png`) — Vendor store/support links not needed in personal rebuild.
+- **More from Pearce Media (`HomeCam` cross-promo)** (`06-settings.png`) — Vendor cross-promotion.

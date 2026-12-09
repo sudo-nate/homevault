@@ -3,36 +3,36 @@ import SwiftData
 import HomeVaultKit
 
 @Model
-final class Item {
-    var title: String
+final class Accessory {
+    var name: String
     var notes: String = ""
-    var isStarred: Bool = false
+    var inAppleHome: Bool = true
     var createdAt: Date = Date.now
     /// A stable id for links, sync, and the agent CLI.
     var uuid: UUID = UUID()
 
-    init(title: String) {
-        self.title = title
+    init(name: String) {
+        self.name = name
     }
 }
 
 /// The sidebar pages. Snapshot mode walks through every case.
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case all, starred
+    case allAccessories, appleHome
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .all: "All Items"
-        case .starred: "Starred"
+        case .allAccessories: "All Accessories"
+        case .appleHome: "In Apple Home"
         }
     }
 
     var symbol: String {
         switch self {
-        case .all: "tray"
-        case .starred: "star"
+        case .allAccessories: "square.grid.3x3.fill"
+        case .appleHome: "house"
         }
     }
 }
@@ -41,7 +41,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 @Observable
 final class AppModel {
     let container: ModelContainer
-    var sidebar: SidebarItem? = .all
+    var sidebar: SidebarItem? = .allAccessories
     var selection: PersistentIdentifier?
     /// Settings reopens on the last tab. Test and snapshot runs leave it alone.
     var settingsTab: SettingsTab = SettingsTab(rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? "") ?? .general {
@@ -52,10 +52,12 @@ final class AppModel {
         self.container = container
     }
 
-    func addItem(title: String = "") {
-        let item = Item(title: ItemTitle.clean(title))
-        if sidebar == .starred { item.isStarred = true }
-        container.mainContext.insert(item)
-        selection = item.id
+    func addAccessory(name: String = "") {
+        let cleaned = ItemTitle.clean(name)
+        let finalName = cleaned == "New Item" ? "New Accessory" : cleaned
+        let accessory = Accessory(name: finalName)
+        if sidebar == .appleHome { accessory.inAppleHome = true }
+        container.mainContext.insert(accessory)
+        selection = accessory.id
     }
 }
