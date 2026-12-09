@@ -30,6 +30,9 @@ struct ContentView: View {
         .sheet(item: $model.editor) { target in
             AccessoryEditor(target: target)
         }
+        .sheet(isPresented: $model.pickerPresented) {
+            DevicePicker()
+        }
         .confirmationDialog("Delete \(deleteName)?", isPresented: $model.deletePresented) {
             Button("Delete", role: .destructive) {
                 if let uuid = model.deleteCandidate { model.delete(uuid) }

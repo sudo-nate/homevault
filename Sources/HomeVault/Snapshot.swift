@@ -78,6 +78,18 @@ enum Snapshot {
                 }
             }
 
+            if only == nil || only?.contains("picker") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    model.sidebar = .newDevices
+                    model.pickerPresented = true
+                    try? await Task.sleep(for: .seconds(0.9))
+                    capture(to: "\(dir)/picker-\(mode).png", window: sheetWindow())
+                    model.pickerPresented = false
+                    try? await Task.sleep(for: .seconds(0.5))
+                }
+            }
+
             if only == nil || only?.contains("settings") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
                 openSettings()

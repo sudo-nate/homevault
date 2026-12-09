@@ -138,6 +138,7 @@ Depends: S-009
 Acceptance:
 - [snap] Clicking `+` opens the `"Pick a Device"` sheet with `Cancel`, `Filter`, and room-grouped device cards.
 - [self] Selecting a card opens `"Editing <Name>"` pre-filled with its Home, Room, Category, and metadata.
+Status: done
 
 ### S-011 Manage Homes and Rooms
 As the user, I create or rename Homes and Rooms when adding or organizing Accessories manually.

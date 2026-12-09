@@ -36,6 +36,7 @@ struct HomeVaultApp: App {
                     .keyboardShortcut("n")
             }
             CommandMenu("Accessories") {
+                Button("Pick a Device…") { model.pickerPresented = true }
                 Button("Delete Accessory") {
                     if let uuid = menu.selection { model.requestDelete(uuid) }
                 }

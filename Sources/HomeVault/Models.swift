@@ -206,6 +206,7 @@ final class AppModel {
         didSet { MenuState.shared.update(selection) }
     }
     var editor: EditorTarget?
+    var pickerPresented = false
     var deleteCandidate: UUID?
     /// The window's undo manager, supplied by ContentView, so Cmd+Z reverses a delete.
     var undoManager: UndoManager?

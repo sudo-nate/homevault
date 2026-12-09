@@ -74,6 +74,12 @@ struct AccessoryList: View {
         .navigationTitle(page.title(homes: homes))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Button("Pick a Device", systemImage: "square.stack.3d.up") {
+                    model.pickerPresented = true
+                }
+                .help("Pick a device with no saved Setup Code")
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Picker("Filter", selection: $model.filter) {
                         ForEach(AccessoryFilter.allCases) { filter in

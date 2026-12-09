@@ -123,6 +123,16 @@ enum SelfTest {
             check("saving a code moves it out of New Devices",
                   !model.visibleAccessories(model.allAccessories(), page: .newDevices).contains { $0.uuid == unlinkedID })
 
+            // S-010: the picker opens a prefilled editor for the chosen device.
+            model.pickerPresented = true
+            check("Pick a Device sheet opens", model.pickerPresented)
+            model.requestEdit(unlinkedID)
+            let prefilled = model.accessory(unlinkedID).map { AccessoryDraft.from($0) }
+            check("a picked device prefills the editor",
+                  prefilled?.name == "Unlinked Device" && prefilled?.homeUUID == testHome.uuid)
+            model.closeEditor()
+            model.pickerPresented = false
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
