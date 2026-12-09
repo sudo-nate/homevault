@@ -158,6 +158,7 @@ Screens: 01-main.png
 Depends: S-003
 Acceptance:
 - [self] Pressing `Cmd+F` focuses search and filters the Accessories list live as the user types.
+Status: done
 
 ### S-013 Copy Setup Code with one click or Cmd+C
 As the user, I copy the selected Accessory's Setup Code to the clipboard with a single click or `Cmd+C`.

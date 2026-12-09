@@ -6,6 +6,8 @@ import SwiftUI
 /// arrow keys and Delete work the way people expect on a Mac.
 struct AccessoryList: View {
     @Environment(AppModel.self) private var model
+    @ObservedObject private var searchFocus = SearchFocus.shared
+    @FocusState private var searchFocused: Bool
     @Query(sort: \Accessory.createdAt, order: .reverse) private var accessories: [Accessory]
     @Query private var homes: [Home]
     @Query private var rooms: [Room]
@@ -72,12 +74,18 @@ struct AccessoryList: View {
             }
         }
         .navigationTitle(page.title(homes: homes))
+        .onChange(of: searchFocus.request) { _, _ in searchFocused = true }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Pick a Device", systemImage: "square.stack.3d.up") {
-                    model.pickerPresented = true
+                HStack(spacing: Space.xs) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    TextField("Search Accessories", text: $model.searchText)
+                        .textFieldStyle(.plain)
+                        .frame(width: 160)
+                        .focused($searchFocused)
+                        .accessibilityLabel("Search accessories")
                 }
-                .help("Pick a device with no saved Setup Code")
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {

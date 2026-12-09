@@ -201,6 +201,7 @@ final class AppModel {
 
     var sidebar: SidebarItem? = .allAccessories
     var filter: AccessoryFilter = .all
+    var searchText = ""
     /// `uuid`, not `persistentModelID`: the latter changes on the first save.
     var selection: UUID? {
         didSet { MenuState.shared.update(selection) }
@@ -229,7 +230,7 @@ final class AppModel {
     }
 
     /// The single filter applied wherever accessories are listed. Kept here so
-    /// the list, the Filter menu, and the self-test see the same result.
+    /// the list, the Filter menu, search, and the self-test see the same result.
     func visibleAccessories(_ all: [Accessory], page: SidebarItem) -> [Accessory] {
         let scoped: [Accessory]
         switch page {
@@ -240,11 +241,23 @@ final class AppModel {
         case .home(let uuid):
             scoped = all.filter { $0.homeUUID == uuid }
         }
+        let byHome: [Accessory]
         switch filter {
-        case .all: return scoped
-        case .inAppleHome: return scoped.filter(\.inAppleHome)
-        case .notInAppleHome: return scoped.filter { !$0.inAppleHome }
+        case .all: byHome = scoped
+        case .inAppleHome: byHome = scoped.filter(\.inAppleHome)
+        case .notInAppleHome: byHome = scoped.filter { !$0.inAppleHome }
         }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return byHome }
+        let roomNames = Dictionary(uniqueKeysWithValues: allRooms().map { (Optional($0.uuid), $0.name) })
+        return byHome.filter { accessory in
+            [accessory.name, accessory.manufacturer, accessory.model, roomNames[accessory.roomUUID] ?? ""]
+                .contains { $0.localizedCaseInsensitiveContains(query) }
+        }
+    }
+
+    func allRooms() -> [Room] {
+        (try? context.fetch(FetchDescriptor<Room>())) ?? []
     }
 
     /// A file-safe name for a snapshot of one page, including each Home.

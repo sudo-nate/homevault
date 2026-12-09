@@ -36,6 +36,8 @@ struct HomeVaultApp: App {
                     .keyboardShortcut("n")
             }
             CommandMenu("Accessories") {
+                Button("Find Accessory") { SearchFocus.shared.focus() }
+                    .keyboardShortcut("f")
                 Button("Pick a Device…") { model.pickerPresented = true }
                 Button("Delete Accessory") {
                     if let uuid = menu.selection { model.requestDelete(uuid) }
@@ -63,6 +65,16 @@ final class MenuState: ObservableObject {
     func update(_ uuid: UUID?) {
         if selection != uuid { selection = uuid }
     }
+}
+
+/// Commands cannot set a view's @FocusState directly. A counter lets the
+/// Find command ask the search field to take focus.
+@MainActor
+final class SearchFocus: ObservableObject {
+    static let shared = SearchFocus()
+    @Published private(set) var request = 0
+
+    func focus() { request += 1 }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {

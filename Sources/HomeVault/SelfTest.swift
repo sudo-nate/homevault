@@ -140,6 +140,28 @@ enum SelfTest {
             check("a new Room belongs to its Home",
                   model.rooms(in: newHome).contains { $0.uuid == newRoom.uuid })
 
+            // S-012: search narrows by name and metadata, and Find asks for focus.
+            model.sidebar = .allAccessories
+            model.searchText = "Outside"
+            check("search finds a name",
+                  model.visibleAccessories(model.allAccessories(), page: .allAccessories).map(\.uuid) == [outsideID])
+            outside.manufacturer = "Nanoleaf"
+            model.update(outsideID, with: outside)
+            model.searchText = "Nano"
+            check("search finds a manufacturer",
+                  model.visibleAccessories(model.allAccessories(), page: .allAccessories).contains { $0.uuid == outsideID })
+            model.searchText = "no-such-device"
+            check("a search with no matches is empty",
+                  model.visibleAccessories(model.allAccessories(), page: .allAccessories).isEmpty)
+            model.searchText = ""
+            let focusBefore = SearchFocus.shared.request
+            SearchFocus.shared.focus()
+            check("Find asks the search field for focus", SearchFocus.shared.request == focusBefore + 1)
+            let findItem = menuItem(titled: "Find Accessory", in: NSApp.mainMenu)
+            check("Find has Command-F",
+                  findItem?.keyEquivalent == "f" &&
+                  findItem?.keyEquivalentModifierMask.contains(.command) == true)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
@@ -149,6 +171,15 @@ enum SelfTest {
         count += 1
         if !ok { failures += 1 }
         print(ok ? "PASS \(name)" : "FAIL \(name)\(detail.isEmpty ? "" : ": \(detail)")")
+    }
+
+    private static func menuItem(titled title: String, in menu: NSMenu?) -> NSMenuItem? {
+        guard let menu else { return nil }
+        for item in menu.items {
+            if item.title == title { return item }
+            if let submenu = item.submenu, let found = menuItem(titled: title, in: submenu) { return found }
+        }
+        return nil
     }
 
     /// Quits through NSApp.terminate, never exit(), and closes sheets first:

@@ -55,6 +55,17 @@ enum Snapshot {
                 }
             }
 
+            if only == nil || only?.contains("search") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    model.sidebar = .allAccessories
+                    model.searchText = "light"
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/search-\(mode).png")
+                    model.searchText = ""
+                }
+            }
+
             if only == nil || only?.contains("editor-new") == true || only?.contains("editor-edit") == true {
                 for mode in ["light", "dark"] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
