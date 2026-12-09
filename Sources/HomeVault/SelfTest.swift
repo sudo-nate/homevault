@@ -112,6 +112,17 @@ enum SelfTest {
             check("a fresh container reads the store", reopenedCount == before + 2)
             try? context.save()
 
+            // S-009: unlisted codes appear in New Devices until a code is saved.
+            var unlinked = AccessoryDraft(name: "Unlinked Device")
+            unlinked.homeUUID = testHome.uuid
+            let unlinkedID = model.saveNew(unlinked)
+            check("New Devices shows an accessory with no code",
+                  model.visibleAccessories(model.allAccessories(), page: .newDevices).contains { $0.uuid == unlinkedID })
+            unlinked.setupCode = "2222-3333"
+            model.update(unlinkedID, with: unlinked)
+            check("saving a code moves it out of New Devices",
+                  !model.visibleAccessories(model.allAccessories(), page: .newDevices).contains { $0.uuid == unlinkedID })
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

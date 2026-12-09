@@ -19,10 +19,12 @@ struct AccessoryList: View {
         var result: [(String, [Accessory])] = []
         for accessory in visible {
             let room = rooms.first { $0.uuid == accessory.roomUUID }?.name ?? "Unassigned"
-            if let index = result.firstIndex(where: { $0.0 == room }) {
+            let home = homes.first { $0.uuid == accessory.homeUUID }?.name
+            let key = page == .newDevices && home != nil ? "\(home!) › \(room)" : room
+            if let index = result.firstIndex(where: { $0.0 == key }) {
                 result[index].1.append(accessory)
             } else {
-                result.append((room, [accessory]))
+                result.append((key, [accessory]))
             }
         }
         return result
@@ -47,6 +49,10 @@ struct AccessoryList: View {
                             Image(systemName: accessory.categoryValue.symbol)
                         }
                         .tag(accessory.uuid)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if page == .newDevices { model.requestEdit(accessory.uuid) }
+                        }
                         .contextMenu {
                             Button("Edit…") { model.requestEdit(accessory.uuid) }
                             Button("Delete", role: .destructive) { model.requestDelete(accessory.uuid) }

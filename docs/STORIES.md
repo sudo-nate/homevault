@@ -129,6 +129,7 @@ Depends: S-007
 Acceptance:
 - [snap] `New Devices` shows a badge with the count of unlinked devices and groups cards by Home and Room.
 - [snap] Clicking any unlinked device card opens `"Editing <Name>"` to attach its Setup Code; once saved, it moves out of `New Devices`.
+Status: done
 
 ### S-010 Pick a discovered device from Add Device sheet
 As the user, I click `+` (`Add Device`) to open `"Pick a Device"`, filter it if needed, and select a discovered device or switch to manual entry.
