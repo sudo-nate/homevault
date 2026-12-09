@@ -174,6 +174,7 @@ Screens: 01-main.png
 Depends: S-002, S-003
 Acceptance:
 - [self] `Cmd+N` opens New Accessory, `Esc` dismisses active sheets/menus, and `File`/`Edit`/`View`/`Window` menu commands work.
+Status: done
 
 ---
 

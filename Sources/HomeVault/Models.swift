@@ -181,7 +181,7 @@ enum AccessoryFilter: String, CaseIterable, Sendable, Identifiable {
 }
 
 /// What the editor sheet is editing, kept in app state so commands can open it.
-enum EditorTarget: Identifiable, Sendable {
+enum EditorTarget: Identifiable, Sendable, Equatable {
     case new
     case edit(UUID)
 

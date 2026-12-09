@@ -175,6 +175,29 @@ enum SelfTest {
             model.selection = outsideID
             check("Command-C copies through the key monitor", AppKeyMonitor.shared.onCopy?() == true)
 
+            // S-014: standard menus are present and Command-N opens the editor.
+            let mainMenu = NSApp.mainMenu
+            for title in ["File", "Edit", "View", "Window"] {
+                check("\(title) menu exists", mainMenu?.item(withTitle: title) != nil)
+            }
+            let newItem = menuItem(titled: "New Accessory", in: mainMenu)
+            check("New Accessory has Command-N",
+                  newItem?.keyEquivalent == "n" &&
+                  newItem?.keyEquivalentModifierMask.contains(.command) == true)
+
+            model.requestNew()
+            check("New Accessory command opens the editor", model.editor == .new)
+            try? await Task.sleep(for: .seconds(0.4))
+            if let window = NSApp.windows.first(where: { $0.isSheet }) ?? NSApp.mainWindow,
+               let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                             timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                             characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}",
+                                             isARepeat: false, keyCode: 53) {
+                NSApp.sendEvent(escape)
+                try? await Task.sleep(for: .seconds(0.4))
+            }
+            check("Esc dismisses the sheet", model.editor == nil)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
