@@ -16,6 +16,10 @@ struct AccessoryEditor: View {
     @State private var draft = AccessoryDraft()
     @State private var populated = false
     @State private var showingCode = false
+    @State private var showingNewHome = false
+    @State private var showingNewRoom = false
+    @State private var newHomeName = ""
+    @State private var newRoomName = ""
 
     private enum Field: Hashable { case name, code }
 
@@ -63,6 +67,30 @@ struct AccessoryEditor: View {
             populated = true
             if existing == nil { focus = .name }
         }
+        .alert("New Home", isPresented: $showingNewHome) {
+            TextField("Home name", text: $newHomeName)
+            Button("Cancel", role: .cancel) { newHomeName = "" }
+            Button("Create") {
+                let home = model.createHome(named: newHomeName)
+                draft.homeUUID = home.uuid
+                draft.roomUUID = nil
+                newHomeName = ""
+            }
+        } message: {
+            Text("Add a Home to organize accessories by location.")
+        }
+        .alert("New Room", isPresented: $showingNewRoom) {
+            TextField("Room name", text: $newRoomName)
+            Button("Cancel", role: .cancel) { newRoomName = "" }
+            Button("Create") {
+                guard let home = selectedHome else { return }
+                let room = model.createRoom(named: newRoomName, in: home)
+                draft.roomUUID = room.uuid
+                newRoomName = ""
+            }
+        } message: {
+            Text("Add a Room inside the selected Home.")
+        }
     }
 
     private var header: some View {
@@ -109,10 +137,16 @@ struct AccessoryEditor: View {
                 Picker("Home", selection: $draft.homeUUID) {
                     Text("Select a Home").tag(nil as UUID?)
                     ForEach(homes) { Text($0.name).tag(Optional($0.uuid)) }
+                    Divider()
+                    Button("New Home…") { showingNewHome = true }
                 }
                 Picker("Room", selection: $draft.roomUUID) {
                     Text(availableRooms.isEmpty ? "No Rooms Found" : "No Room").tag(nil as UUID?)
                     ForEach(availableRooms) { Text($0.name).tag(Optional($0.uuid)) }
+                    if selectedHome != nil {
+                        Divider()
+                        Button("New Room…") { showingNewRoom = true }
+                    }
                 }
                 Picker("Category", selection: $draft.category) {
                     ForEach(AccessoryCategory.allCases) { Text($0.rawValue).tag($0) }

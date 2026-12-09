@@ -133,6 +133,13 @@ enum SelfTest {
             model.closeEditor()
             model.pickerPresented = false
 
+            // S-011: Homes and Rooms can be created inline and named cleanly.
+            let newHome = model.createHome(named: "  New   Home ")
+            check("a new Home is named cleanly", newHome.name == "New Home")
+            let newRoom = model.createRoom(named: "Office", in: newHome)
+            check("a new Room belongs to its Home",
+                  model.rooms(in: newHome).contains { $0.uuid == newRoom.uuid })
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

@@ -146,6 +146,7 @@ Screens: 11-manual-add-device.png
 Depends: S-002
 Acceptance:
 - [self] Users can add a new Home or Room inline from the Home/Room picker when none exist yet.
+Status: done
 
 ---
 
