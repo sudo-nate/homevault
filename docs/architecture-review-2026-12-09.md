@@ -100,3 +100,43 @@ Plan: one commit per step, after M4 makes the second caller real.
 Still none **Strong**. The filter-menu card is small and safe, but it can wait
 until a third view needs the filter. Continue with M3; revisit at M4 together
 with the existing cards.
+
+## M3 follow-up (same day)
+
+Survey after M3: `Models.swift` is 412 lines (under the 600-line signal),
+`SelfTest.swift` is 228 lines with 51 checks, and it is the hottest file
+(11 commits). No duplicate private types and no new fix-log area.
+
+### Self-test checks share one mutable story  [Worth exploring]
+
+Files: `Sources/HomeVault/SelfTest.swift` (228 lines)
+Signal: three self-test failures came from earlier checks changing selection,
+row counts, or manufacturer values that later checks assumed; the same kind of
+bug happened twice.
+Problem: adding a check requires reading the whole file to know what state is
+left behind, and a failure in one check cascades into later ones.
+Proposal: one `@MainActor func check_<StoryID>()` per story, each with its own
+setup on a fresh in-memory store, and a list of functions the runner calls.
+Benefits: checks can be read and reverted one story at a time; no order
+coupling; M4 import/export gets its own store.
+Proof of same behavior: all 51 checks pass before and after, with the same
+names printed.
+Plan: one commit — introduce the runner list, move checks into functions,
+then switch each function to its own store.
+
+### AppModel nears the 400-line mark  [Worth exploring]
+
+Files: `Sources/HomeVault/Models.swift` (412 lines)
+Signal: search, copy feedback, filter, picker state, navigation, CRUD, and undo
+all live in one `@Observable` object.
+Problem: views that only need search re-render when the store saves.
+Proposal: unchanged — split `VaultStore` from `VaultNavigation` when M4's
+import/export becomes the second non-UI caller.
+Proof of same behavior: 51 self-test checks and snapshots unchanged.
+Plan: one commit per step, after M4.
+
+### Top recommendation after M3
+
+None **Strong**. The self-test card is the most valuable, but it can land with
+the M4 work rather than interrupt the milestone. Continue with M4, then do the
+test split and the store split together if M4 confirms both callers.
