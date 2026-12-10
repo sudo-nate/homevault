@@ -195,6 +195,7 @@ Screens: 06-settings.png
 Depends: S-015
 Acceptance:
 - [unit] Importing valid JSON restores missing Accessories without duplicating existing ones.
+Status: done
 
 ### S-017 Custom Fields on Accessories
 As the user, I define custom key/value fields (e.g. Purchase Date, Warranty, IP Address) in Settings and fill them in on any Accessory.

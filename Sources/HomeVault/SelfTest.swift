@@ -214,6 +214,22 @@ enum SelfTest {
             check("Export As is in the File menu",
                   menuItem(titled: "Export As…", in: mainMenu) != nil)
 
+            // S-016: importing the same file twice never duplicates a row.
+            let beforeImport = model.allAccessories().count
+            let repeated = model.importBackup(backup)
+            check("re-import adds nothing", repeated == 0)
+            check("re-import keeps the row count", model.allAccessories().count == beforeImport)
+            var oneMore = backup
+            var newRecord = backup.accessories[0]
+            newRecord.uuid = UUID()
+            newRecord.name = "Imported Accessory"
+            oneMore.accessories = [newRecord]
+            check("import adds only the missing record", model.importBackup(oneMore) == 1)
+            check("import keeps the stable uuid", model.accessory(newRecord.uuid) != nil)
+            check("import reports what it added", model.importMessage == "Imported 1 accessory.")
+            check("Import is in the File menu",
+                  menuItem(titled: "Import Backup…", in: mainMenu) != nil)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

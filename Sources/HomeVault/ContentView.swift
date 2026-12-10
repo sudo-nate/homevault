@@ -39,6 +39,11 @@ struct ContentView: View {
         .sheet(isPresented: $model.pickerPresented) {
             DevicePicker()
         }
+        .alert("Backup", isPresented: $model.importMessagePresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.importMessage ?? "")
+        }
         .confirmationDialog("Delete \(deleteName)?", isPresented: $model.deletePresented) {
             Button("Delete", role: .destructive) {
                 if let uuid = model.deleteCandidate { model.delete(uuid) }

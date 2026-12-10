@@ -74,6 +74,25 @@ public struct BackupDocument: Codable, Sendable, Equatable {
     }
 }
 
+/// Decides what an import may add. Every decision is made by stable uuid,
+/// never by name, so renaming an accessory does not create a duplicate.
+public enum BackupImporter {
+    public static func missingAccessories(in document: BackupDocument,
+                                          existingUUIDs: Set<UUID>) -> [BackupDocument.AccessoryRecord] {
+        document.accessories.filter { !existingUUIDs.contains($0.uuid) }
+    }
+
+    public static func missingHomes(in document: BackupDocument,
+                                    existingUUIDs: Set<UUID>) -> [BackupDocument.HomeRecord] {
+        document.homes.filter { !existingUUIDs.contains($0.uuid) }
+    }
+
+    public static func missingRooms(in document: BackupDocument,
+                                    existingUUIDs: Set<UUID>) -> [BackupDocument.RoomRecord] {
+        document.rooms.filter { !existingUUIDs.contains($0.uuid) }
+    }
+}
+
 public enum BackupExporter {
     public static func encode(_ document: BackupDocument) throws -> Data {
         let encoder = JSONEncoder()

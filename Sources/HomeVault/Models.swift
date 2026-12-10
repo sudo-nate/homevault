@@ -203,6 +203,11 @@ final class AppModel {
     var filter: AccessoryFilter = .all
     var searchText = ""
     var copyFeedback = false
+    var importMessage: String?
+    var importMessagePresented: Bool {
+        get { importMessage != nil }
+        set { if !newValue { importMessage = nil } }
+    }
     /// `uuid`, not `persistentModelID`: the latter changes on the first save.
     var selection: UUID? {
         didSet { MenuState.shared.update(selection) }
@@ -328,6 +333,49 @@ final class AppModel {
         context.insert(room)
         try? context.save()
         return room
+    }
+
+    /// Restores only records whose stable uuid is not in the store yet.
+    @discardableResult
+    func importBackup(_ document: BackupDocument) -> Int {
+        var homeIDs = Set(allHomes().map(\.uuid))
+        var roomIDs = Set(allRooms().map(\.uuid))
+        var accessoryIDs = Set(allAccessories().map(\.uuid))
+
+        for record in BackupImporter.missingHomes(in: document, existingUUIDs: homeIDs) {
+            let home = Home(name: record.name)
+            home.uuid = record.uuid
+            context.insert(home)
+            homeIDs.insert(record.uuid)
+        }
+        for record in BackupImporter.missingRooms(in: document, existingUUIDs: roomIDs) {
+            let room = Room(name: record.name, homeUUID: record.homeUUID)
+            room.uuid = record.uuid
+            context.insert(room)
+            roomIDs.insert(record.uuid)
+        }
+        let added = BackupImporter.missingAccessories(in: document, existingUUIDs: accessoryIDs)
+        for record in added {
+            let accessory = Accessory(name: record.name)
+            accessory.uuid = record.uuid
+            accessory.createdAt = record.createdAt
+            accessory.homeUUID = record.homeUUID
+            accessory.roomUUID = record.roomUUID
+            accessory.category = record.category
+            accessory.protocolRaw = record.protocolRaw
+            accessory.inAppleHome = record.inAppleHome
+            accessory.setupCode = record.setupCode
+            accessory.manufacturer = record.manufacturer
+            accessory.model = record.model
+            accessory.serialNumber = record.serialNumber
+            accessory.notes = record.notes
+            accessory.customFields = record.customFields
+            context.insert(accessory)
+            accessoryIDs.insert(record.uuid)
+        }
+        try? context.save()
+        importMessage = "Imported \(added.count) \(added.count == 1 ? "accessory" : "accessories")."
+        return added.count
     }
 
     /// Copies the canonical code, not the display form, so a phone can pair it.

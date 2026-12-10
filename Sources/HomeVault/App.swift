@@ -35,6 +35,7 @@ struct HomeVaultApp: App {
                 Button("New Accessory") { model.requestNew() }
                     .keyboardShortcut("n")
                 Button("Export As…") { BackupPanels.export(model: model) }
+                Button("Import Backup…") { BackupPanels.importBackup(model: model) }
             }
             CommandMenu("Accessories") {
                 Button("Copy Setup Code") {

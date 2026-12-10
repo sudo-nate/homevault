@@ -40,6 +40,22 @@ func exportedJSONIsReadable() throws {
     #expect(json.contains("\"rooms\""))
 }
 
+@Test("Import skips accessories that already exist by uuid")
+func importSkipsDuplicates() {
+    let existing = UUID()
+    let new = UUID()
+    let accessory = { (id: UUID, name: String) in
+        BackupDocument.AccessoryRecord(uuid: id, name: name, createdAt: Date(timeIntervalSince1970: 0),
+                                       homeUUID: nil, roomUUID: nil, category: "No Category",
+                                       protocolRaw: "HomeKit", inAppleHome: true, setupCode: "1234-5678",
+                                       manufacturer: "", model: "", serialNumber: "", notes: "", customFields: [:])
+    }
+    let document = BackupDocument(exportedAt: Date(timeIntervalSince1970: 0), homes: [], rooms: [],
+                                  accessories: [accessory(existing, "Old"), accessory(new, "New")])
+    let missing = BackupImporter.missingAccessories(in: document, existingUUIDs: [existing])
+    #expect(missing.map(\.name) == ["New"])
+}
+
 @Test("A write lands atomic bytes on disk")
 func writesAFile() throws {
     let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("HomeVault-export-test.json")
