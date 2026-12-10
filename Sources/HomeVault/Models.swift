@@ -202,90 +202,86 @@ enum EditorTarget: Identifiable, Sendable, Equatable {
 final class AppModel {
     let container: ModelContainer
     let store: VaultStore
+    let navigation: VaultNavigation
 
-    var sidebar: SidebarItem? = .allAccessories
-    var filter: AccessoryFilter = .all
-    var searchText = ""
-    var copyFeedback = false
-    /// Names defined in Settings; values live on each Accessory's customFields.
-    var customFieldNames: [String] = AppModel.readCustomFieldNames() {
-        didSet { if !Store.isOverridden { UserDefaults.standard.set(customFieldNames, forKey: "customFields") } }
-    }
-    var importMessage: String?
-    var importMessagePresented: Bool {
-        get { importMessage != nil }
-        set { if !newValue { importMessage = nil } }
-    }
-    /// `uuid`, not `persistentModelID`: the latter changes on the first save.
-    var selection: UUID? {
-        didSet { MenuState.shared.update(selection) }
-    }
-    var editor: EditorTarget?
-    var pickerPresented = false
-    var deleteCandidate: UUID?
     /// The window's undo manager, supplied by ContentView, so Cmd+Z reverses a delete.
     var undoManager: UndoManager?
 
-    var settingsTab: SettingsTab = SettingsTab(
-        rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? ""
-    ) ?? .general {
-        didSet { if !Store.isOverridden { UserDefaults.standard.set(settingsTab.rawValue, forKey: "settings.tab") } }
+    // MARK: - Navigation forwards
+
+    var sidebar: SidebarItem? {
+        get { navigation.sidebar }
+        set { navigation.sidebar = newValue }
+    }
+    var filter: AccessoryFilter {
+        get { navigation.filter }
+        set { navigation.filter = newValue }
+    }
+    var searchText: String {
+        get { navigation.searchText }
+        set { navigation.searchText = newValue }
+    }
+    var copyFeedback: Bool {
+        get { navigation.copyFeedback }
+        set { navigation.copyFeedback = newValue }
+    }
+    var customFieldNames: [String] {
+        get { navigation.customFieldNames }
+        set { navigation.customFieldNames = newValue }
+    }
+    var importMessage: String? {
+        get { navigation.importMessage }
+        set { navigation.importMessage = newValue }
+    }
+    var importMessagePresented: Bool {
+        get { navigation.importMessagePresented }
+        set { navigation.importMessagePresented = newValue }
+    }
+    var selection: UUID? {
+        get { navigation.selection }
+        set { navigation.selection = newValue }
+    }
+    var editor: EditorTarget? {
+        get { navigation.editor }
+        set { navigation.editor = newValue }
+    }
+    var pickerPresented: Bool {
+        get { navigation.pickerPresented }
+        set { navigation.pickerPresented = newValue }
+    }
+    var deleteCandidate: UUID? {
+        get { navigation.deleteCandidate }
+        set { navigation.deleteCandidate = newValue }
+    }
+    var settingsTab: SettingsTab {
+        get { navigation.settingsTab }
+        set { navigation.settingsTab = newValue }
     }
 
     init(container: ModelContainer) {
         self.container = container
         self.store = VaultStore(context: container.mainContext)
-    }
-
-    private static func readCustomFieldNames() -> [String] {
-        UserDefaults.standard.stringArray(forKey: "customFields") ?? []
+        self.navigation = VaultNavigation()
     }
 
     @discardableResult
     func addCustomField(named name: String) -> Bool {
-        let clean = ItemTitle.clean(name)
-        guard clean != "New Item", !customFieldNames.contains(clean) else { return false }
-        customFieldNames.append(clean)
-        return true
+        navigation.addCustomField(named: name)
     }
 
     func removeCustomField(named name: String) {
-        customFieldNames.removeAll { $0 == name }
+        navigation.removeCustomField(named: name)
         store.clearCustomField(named: name)
     }
 
     var context: ModelContext { container.mainContext }
 
-    /// Fixed pages first, then the person's Homes. Snapshot mode walks this.
     func pages(homes: [Home]) -> [SidebarItem] {
-        [.newDevices, .allAccessories] + homes.map { .home($0.uuid) }
+        navigation.pages(homes: homes)
     }
 
-    /// The single filter applied wherever accessories are listed. Kept here so
-    /// the list, the Filter menu, search, and the self-test see the same result.
     func visibleAccessories(_ all: [Accessory], page: SidebarItem) -> [Accessory] {
-        let scoped: [Accessory]
-        switch page {
-        case .newDevices:
-            scoped = all.filter { SetupCodeParser.parse($0.setupCode) == nil }
-        case .allAccessories:
-            scoped = all
-        case .home(let uuid):
-            scoped = all.filter { $0.homeUUID == uuid }
-        }
-        let byHome: [Accessory]
-        switch filter {
-        case .all: byHome = scoped
-        case .inAppleHome: byHome = scoped.filter(\.inAppleHome)
-        case .notInAppleHome: byHome = scoped.filter { !$0.inAppleHome }
-        }
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return byHome }
-        let roomNames = Dictionary(uniqueKeysWithValues: store.allRooms().map { (Optional($0.uuid), $0.name) })
-        return byHome.filter { accessory in
-            [accessory.name, accessory.manufacturer, accessory.model, roomNames[accessory.roomUUID] ?? ""]
-                .contains { $0.localizedCaseInsensitiveContains(query) }
-        }
+        navigation.visibleAccessories(all, page: page, rooms: store.allRooms())
     }
 
     // MARK: - Store forwards
@@ -307,14 +303,11 @@ final class AppModel {
         return added
     }
 
-    /// A file-safe name for a snapshot of one page, including each Home.
     func pageID(_ page: SidebarItem) -> String {
-        switch page {
-        case .home(let uuid):
-            let name = home(uuid)?.name.lowercased() ?? "home"
-            return "home-" + name.replacingOccurrences(of: " ", with: "-")
-        default:
-            return page.id
+        if case .home(let uuid) = page {
+            navigation.pageID(page, homeName: home(uuid)?.name)
+        } else {
+            navigation.pageID(page, homeName: nil)
         }
     }
 
@@ -332,17 +325,9 @@ final class AppModel {
         return true
     }
 
-    func requestNew() {
-        editor = .new
-    }
-
-    func requestEdit(_ uuid: UUID) {
-        editor = .edit(uuid)
-    }
-
-    func closeEditor() {
-        editor = nil
-    }
+    func requestNew() { navigation.editor = .new }
+    func requestEdit(_ uuid: UUID) { navigation.editor = .edit(uuid) }
+    func closeEditor() { navigation.editor = nil }
 
     @discardableResult
     func saveNew(_ draft: AccessoryDraft) -> UUID {

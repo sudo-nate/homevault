@@ -16,7 +16,9 @@ the persistence, navigation, and presentation layers on top of it.
 | --- | --- | --- |
 | Rules | `Sources/HomeVaultKit/` | `SetupCodeParser`, `AccessoryCategory`, `ItemTitle` |
 | Models | `Sources/HomeVault/Models.swift` | `Accessory`, `Home`, `Room`, `AccessoryDraft`, `AccessoryBackup` |
-| Store + navigation | `Sources/HomeVault/Models.swift` | `AppModel` (CRUD, selection, sidebar, editor, dialog, undo) |
+| Document store | `Sources/HomeVault/VaultStore.swift`, `Models.swift` | `VaultStore` (fetch, insert, edit, delete, undo data, backup) |
+| Navigation | `Sources/HomeVault/VaultNavigation.swift` | `VaultNavigation` (sidebar, filter, search, selection, sheets, dialogs) |
+| Composition | `Sources/HomeVault/Models.swift` | `AppModel` composes the two and forwards every name to callers |
 | Views | `Sources/HomeVault/UI/`, `ContentView.swift` | `Sidebar`, `AccessoryList`, `AccessoryDetail`, `AccessoryEditor`, `DevicePicker` |
 | List rules | `Sources/HomeVault/Models.swift` | `AccessoryFilter`, `AppModel.visibleAccessories(_:page:)`, `searchText` |
 | Key commands | `Sources/HomeVault/UI/KeyCommands.swift` | `AppKeyMonitor` for shortcuts owned by standard menus |
@@ -38,13 +40,16 @@ Pure rules in `HomeVaultKit` are nonisolated and `Sendable`.
 ## Data flow
 
 ```text
-menu / toolbar / list  ->  AppModel  ->  ModelContext  ->  HomeVault.store
-                             |
-                             +-> MenuState (ObservableObject) -> menu commands
+menu / toolbar / list -> AppModel -> VaultStore -> ModelContext -> HomeVault.store
+                             |          |
+                             |          +-> BackupDocument (HomeVaultKit)
+                             +-> VaultNavigation -> MenuState -> menu commands
 ```
 
-`AppModel.selection` mirrors into `MenuState` so SwiftUI `Commands`, which do
-not observe `@Observable` models, can enable or disable the Delete item.
+`VaultNavigation.selection` mirrors into `MenuState` so SwiftUI `Commands`,
+which do not observe `@Observable` models, can enable or disable the Delete
+item. `AppModel` owns undo coordination so an undone delete also restores the
+selection; `VaultStore.restore` only restores data.
 
 ## Rules to keep
 

@@ -213,12 +213,18 @@ Proof of same behavior: the same 71 PASS lines.
 Plan: one commit after the store split, since each function can then use its
 own `VaultStore`.
 
-### Top recommendation — chosen
+### Top recommendation — chosen and completed
 
-**Split AppModel into VaultStore and VaultNavigation.** It is the only Strong
-card: two earlier reviews predicted the second caller, M4 delivered it, and
-the file crossed 500 lines. Do the split in steps with the proof above; leave
-the self-test split for later.
+**Split AppModel into VaultStore and VaultNavigation.** Done in two commits:
+`c0fda30` extracted the store, and the next commit extracted navigation.
+Proof after both: 71 self-test checks print the same PASS lines, 11 unit tests
+pass, 30 light/dark snapshots match structurally, and all grid checks PASS.
+`AppModel` is now a thin composition that forwards the old names, so no view
+changed. The self-test split is left for later.
+
+Proof note: snapshot PNG bytes are not stable between runs (the About window's
+build string changes on each build, and window activation varies), so visual
+comparison replaced byte-for-byte matching.
 
 ### Considered, not recommended at the end
 
