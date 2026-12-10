@@ -107,6 +107,21 @@ enum Snapshot {
                 }
             }
 
+            if only == nil || only?.contains("about") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    NSApp.orderFrontStandardAboutPanel()
+                    try? await Task.sleep(for: .seconds(0.8))
+                    // The standard About panel has an empty title, so find it
+                    // as the visible window that is not the main one.
+                    let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
+                    let about = NSApp.windows.first { $0 !== main && $0.isVisible && !$0.isSheet }
+                    capture(to: "\(dir)/about-\(mode).png", window: about)
+                    about?.close()
+                    try? await Task.sleep(for: .seconds(0.3))
+                }
+            }
+
             if only == nil || only?.contains("settings") == true {
                 let main = NSApp.windows.first { $0.canBecomeMain && !$0.isSheet }
                 openSettings()

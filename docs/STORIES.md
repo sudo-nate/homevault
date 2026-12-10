@@ -223,6 +223,7 @@ Screens: 07-about.png
 Depends: S-001
 Acceptance:
 - [snap] About window displays the app icon, title, and version string.
+Status: done
 
 ### S-020 App icon and Light/Dark Mode polish
 As the user, the app has a custom macOS icon and polished Light/Dark Mode styling across all views.

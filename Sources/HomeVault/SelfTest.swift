@@ -248,6 +248,12 @@ enum SelfTest {
             check("Data Export is a Settings tab", SettingsTab.allCases.contains(.dataExport))
             check("Settings has four topic tabs", SettingsTab.allCases.count == 4)
 
+            // S-019: the standard About panel carries the icon and version.
+            check("About HomeVault is in the app menu",
+                  menuItem(titled: "About HomeVault", in: mainMenu) != nil)
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            check("the app has a version string", version?.isEmpty == false)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
