@@ -198,6 +198,22 @@ enum SelfTest {
             }
             check("Esc dismisses the sheet", model.editor == nil)
 
+            // S-015: the export format holds the whole vault and writes a valid file.
+            let backup = model.backupDocument()
+            check("backup includes Homes", backup.homes.contains { $0.name == "cockloft" })
+            check("backup includes accessories", backup.accessories.count >= 1)
+            let exportURL = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("HomeVault-self-export.json")
+            if let data = try? BackupExporter.write(backup, to: exportURL),
+               let decoded = try? BackupExporter.decode(data) {
+                check("export has every accessory", decoded.accessories.count == backup.accessories.count)
+                check("export has setup codes", decoded.accessories.contains { $0.setupCode == "1234-5678" })
+            } else {
+                check("export writes a valid file", false)
+            }
+            check("Export As is in the File menu",
+                  menuItem(titled: "Export As…", in: mainMenu) != nil)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

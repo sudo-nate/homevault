@@ -261,6 +261,24 @@ final class AppModel {
         (try? context.fetch(FetchDescriptor<Room>())) ?? []
     }
 
+    /// A snapshot of the whole vault in the export format.
+    func backupDocument() -> BackupDocument {
+        BackupDocument(
+            exportedAt: Date.now,
+            homes: allHomes().map { .init(uuid: $0.uuid, name: $0.name) },
+            rooms: allRooms().map { .init(uuid: $0.uuid, name: $0.name, homeUUID: $0.homeUUID) },
+            accessories: allAccessories().map { accessory in
+                .init(uuid: accessory.uuid, name: accessory.name, createdAt: accessory.createdAt,
+                      homeUUID: accessory.homeUUID, roomUUID: accessory.roomUUID,
+                      category: accessory.category, protocolRaw: accessory.protocolRaw,
+                      inAppleHome: accessory.inAppleHome, setupCode: accessory.setupCode,
+                      manufacturer: accessory.manufacturer, model: accessory.model,
+                      serialNumber: accessory.serialNumber, notes: accessory.notes,
+                      customFields: accessory.customFields)
+            }
+        )
+    }
+
     /// A file-safe name for a snapshot of one page, including each Home.
     func pageID(_ page: SidebarItem) -> String {
         switch page {

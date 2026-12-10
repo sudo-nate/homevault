@@ -34,6 +34,7 @@ struct HomeVaultApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("New Accessory") { model.requestNew() }
                     .keyboardShortcut("n")
+                Button("Export As…") { BackupPanels.export(model: model) }
             }
             CommandMenu("Accessories") {
                 Button("Copy Setup Code") {

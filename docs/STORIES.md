@@ -187,6 +187,7 @@ Depends: S-006
 Acceptance:
 - [unit] Exported JSON contains all Accessories, Homes, Rooms, Setup Codes, and metadata.
 - [self] Export opens a standard macOS save panel and writes a valid file.
+Status: done
 
 ### S-016 Import Accessories backup
 As the user, I import a previously exported HomePass JSON backup to restore my codes.
