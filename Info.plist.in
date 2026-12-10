@@ -13,5 +13,6 @@
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSHomeKitUsageDescription</key><string>HomeVault uses Home Access to show devices from your Apple Home so you can save their setup codes.</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>

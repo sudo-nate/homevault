@@ -61,6 +61,21 @@ enum Snapshot {
                 }
             }
 
+            if only == nil || only?.contains("homeAccess") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    model.sidebar = .newDevices
+                    model.homeAccess.setTestState(access: .denied)
+                    // A search with no matches forces the empty state, where
+                    // the permission message belongs.
+                    model.searchText = "no-such-device"
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/homeAccess-\(mode).png")
+                    model.searchText = ""
+                    model.homeAccess.setTestState(access: .authorized)
+                }
+            }
+
             if only == nil || only?.contains("search") == true {
                 for mode in ["light", "dark"] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)

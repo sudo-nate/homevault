@@ -251,7 +251,7 @@ rather than dropped. Acceptance lines name the check and the snapshot page that
 will show the result. No UX block yet: `improve-loop` adds it just before each
 story is built.
 
-### S-021 Discover live accessories from Apple Home
+### S-021 Discover live accessories from Apple Home (doing)
 As the user, I open `New Devices` and see real HomeKit/Matter accessories from my Apple Home that have no saved Setup Code, without typing them myself.
 Screens: `docs/screens/02-new-devices.png`, snapshot page `newDevices` and `editor-new`
 Depends: S-009
@@ -259,7 +259,14 @@ Acceptance:
 - [manual] On a Mac with Home data and Home Access permission granted, the `New Devices` badge matches accessories in Apple Home without a saved code.
 - [self] A denied or missing permission shows a clear "Enable Home Access" state instead of an empty list, and the app still works offline.
 - [unit] A discovered accessory maps to the local Home/Room/Category names from the vault when they match.
+UX:
+- Flow: Open `New Devices` -> Home Access granted -> discovered devices fill the list -> click a device -> `Editing <Name>` sheet -> save a Setup Code -> device leaves `New Devices`; without Home Access -> `Enable Home Access` state -> Open Settings -> list fills on return
+- Surface: the existing `New Devices` sidebar page plus its `Editing <Name>` sheet; permission is an inline empty state, never an alert
+- States: loading `Searching for devices…` with a progress indicator; not authorized `Enable Home Access` with `Open Settings`; no results `No New Devices` with `Add Accessory`; found devices grouped by Home and Room
+- Words: `Home Access`, `Enable Home Access`, `Open Settings`, `Searching for devices…`, `No New Devices`, `New Devices`
+- Access: `Tab` moves through the sidebar, list, and sheet; `Esc` cancels the sheet; VoiceOver announces the permission state and the device badge count
 Status: todo
+Blocked: `HMHomeManager` is in the Mac Catalyst SDK, not the macOS SwiftPM SDK. The seam (`HomeDiscoveryService.apply`), permission UX, and discovered-to-vault import are built and tested (15 unit tests, 103 self-test checks); a Catalyst target is needed for the live adapter and the `[manual]` check.
 
 ### S-022 Scan a QR setup code with the camera
 As the user, I open the Change Code field and scan a printed HomeKit or Matter code with the Mac camera instead of typing it.

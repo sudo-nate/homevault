@@ -119,11 +119,31 @@ struct DataExportSettings: View {
 }
 
 struct GeneralSettings: View {
+    @Environment(AppModel.self) private var model
     @AppStorage("confirmDelete") private var confirmDelete = true
 
     var body: some View {
         Section("Accessories") {
             Toggle("Ask before deleting accessories", isOn: $confirmDelete)
+        }
+        Section("Home Access") {
+            LabeledContent("Status", value: homeAccessTitle)
+            if let reason = model.homeAccess.unavailableReason {
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Link("Open Home Access Settings",
+                 destination: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_HomeKit")!)
+        }
+    }
+
+    private var homeAccessTitle: String {
+        switch model.homeAccess.access {
+        case .notDetermined: "Not Requested"
+        case .searching: "Searching"
+        case .authorized: "Enabled"
+        case .denied: "Disabled"
         }
     }
 }

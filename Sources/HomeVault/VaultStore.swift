@@ -111,6 +111,30 @@ final class VaultStore {
         try? context.save()
     }
 
+    /// Brings discovered Apple Home accessories into the vault as Accessories
+    /// with no Setup Code. Stable uuids make re-running discovery harmless.
+    @discardableResult
+    func importDiscovered(_ devices: [DiscoveredDevice], resolveHome: (String?) -> Home?,
+                          resolveRoom: (Home, String?) -> Room?) -> Int {
+        let existing = Set(allAccessories().map(\.uuid))
+        var added = 0
+        for device in devices where !existing.contains(device.uuid) {
+            let accessory = Accessory(name: ItemTitle.clean(device.name))
+            accessory.uuid = device.uuid
+            accessory.category = device.category.rawValue
+            accessory.protocolRaw = PairingProtocol.homeKit.rawValue
+            accessory.setupCode = ""
+            if let home = resolveHome(device.homeName) {
+                accessory.homeUUID = home.uuid
+                accessory.roomUUID = resolveRoom(home, device.roomName)?.uuid
+            }
+            context.insert(accessory)
+            added += 1
+        }
+        if added > 0 { try? context.save() }
+        return added
+    }
+
     func clearCustomField(named name: String) {
         for accessory in allAccessories() where accessory.customFields[name] != nil {
             accessory.customFields[name] = nil

@@ -29,6 +29,7 @@ struct ContentView: View {
             }
             AppKeyMonitor.shared.install()
             appModel.undoManager = undoManager
+            appModel.startHomeDiscovery()
             SeedData.insertIfRequested(into: appModel)
             SelfTest.runIfRequested(model: appModel)
             Snapshot.runIfRequested(model: appModel, openSettings: openSettings)

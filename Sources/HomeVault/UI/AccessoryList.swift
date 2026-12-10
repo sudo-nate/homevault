@@ -110,7 +110,34 @@ struct AccessoryList: View {
         }
     }
 
+    @ViewBuilder
     private var empty: some View {
+        if page == .newDevices {
+            switch model.newDevicesState(visibleCount: visible.count) {
+            case .searching:
+                ContentUnavailableView {
+                    Label("Searching for devices…", systemImage: "hourglass")
+                } description: {
+                    ProgressView()
+                }
+            case .permissionRequired:
+                ContentUnavailableView {
+                    Label("Enable Home Access", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text("Allow Home Access to see devices from Apple Home. You can still add accessories offline.")
+                } actions: {
+                    Link("Open Settings", destination: Self.homePrivacyURL)
+                    Button("Add Accessory") { model.requestNew() }
+                }
+            default:
+                standardEmpty
+            }
+        } else {
+            standardEmpty
+        }
+    }
+
+    private var standardEmpty: some View {
         ContentUnavailableView {
             Label(emptyTitle, systemImage: page.symbol)
         } description: {
@@ -119,6 +146,10 @@ struct AccessoryList: View {
             Button("Add Accessory") { model.requestNew() }
         }
     }
+
+    private static let homePrivacyURL = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_HomeKit"
+    )!
 
     private var emptyTitle: String {
         switch page {

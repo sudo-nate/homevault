@@ -15,4 +15,4 @@ defaults delete com.nrg.homevault "NSSplitView Subview Frames main, SidebarNavig
 # Seed data only fills an empty store, so start from nothing.
 rm -f $store $store-shm $store-wal
 rm -rf $shots
-APP_STORE=$store APP_SEED=1 APP_SNAPSHOT=$shots $app "$@"
+APP_STORE=$store APP_SEED=1 APP_SNAPSHOT=$shots APP_HOME_ACCESS=granted $app "$@"

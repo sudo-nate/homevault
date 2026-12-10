@@ -203,6 +203,7 @@ final class AppModel {
     let container: ModelContainer
     let store: VaultStore
     let navigation: VaultNavigation
+    let homeAccess = HomeDiscoveryService()
 
     /// The window's undo manager, supplied by ContentView, so Cmd+Z reverses a delete.
     var undoManager: UndoManager?
@@ -282,6 +283,31 @@ final class AppModel {
 
     func visibleAccessories(_ all: [Accessory], page: SidebarItem) -> [Accessory] {
         navigation.visibleAccessories(all, page: page, rooms: store.allRooms())
+    }
+
+    /// Called once at launch; discovered devices become New Devices rows.
+    func startHomeDiscovery() {
+        homeAccess.start()
+        guard homeAccess.access == .authorized, !homeAccess.discovered.isEmpty else { return }
+        store.importDiscovered(homeAccess.discovered,
+                               resolveHome: { name in
+                                   guard let name else { return nil }
+                                   return allHomes().first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                               },
+                               resolveRoom: { home, name in
+                                   guard let name else { return nil }
+                                   return rooms(in: home).first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                               })
+    }
+
+    /// What New Devices should show when the list has no rows. After import,
+    /// discovered devices are rows in that list, so only the empty states need
+    /// the permission and searching messages.
+    func newDevicesState(visibleCount: Int) -> NewDevicesViewState {
+        let devices = visibleCount == 0 ? [] : homeAccess.discovered
+        return NewDevicesViewState.resolve(access: homeAccess.access,
+                                           visibleDevices: devices,
+                                           isSearching: homeAccess.isSearching)
     }
 
     // MARK: - Store forwards

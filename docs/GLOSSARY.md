@@ -11,3 +11,5 @@
 | Change Code | Edit or scan the Setup Code on an Accessory | update PIN, replace QR |
 | Filter | Narrow the visible list (`All`, `In Apple Home`, `Not in Apple Home`) | sort, view |
 | Custom Fields | User-defined key/value metadata pairs attached to an Accessory | attributes, tags |
+| Home Access | macOS permission to read Homes and accessories from Apple Home | HomeKit permission, pairing access |
+| Enable Home Access | The inline state shown in New Devices when Home Access is not granted | allow, authorize, connect |

@@ -267,6 +267,27 @@ enum SelfTest {
                       NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil)
             }
 
+            // S-021: permission state and discovery imports without duplicates.
+            model.homeAccess.setTestState(access: .denied)
+            check("denied Home Access asks to enable it",
+                  model.newDevicesState(visibleCount: 0) == .permissionRequired)
+            model.homeAccess.setTestState(access: .authorized)
+            check("authorized with no devices is empty",
+                  model.newDevicesState(visibleCount: 0) == .empty)
+            let bedroom = model.createRoom(named: "Bedroom", in: testHome)
+            let discovered = DiscoveredDevice(uuid: UUID(), name: "Discovered Lamp",
+                                              homeName: "cockloft", roomName: bedroom.name,
+                                              category: .lightBulb)
+            model.homeAccess.setTestState(access: .authorized, devices: [discovered])
+            let beforeDiscovery = model.allAccessories().count
+            model.startHomeDiscovery()
+            check("discovery adds one Accessory", model.allAccessories().count == beforeDiscovery + 1)
+            check("a discovered device has no Setup Code", model.accessory(discovered.uuid)?.setupCode == "")
+            check("discovery maps its Home", model.accessory(discovered.uuid)?.homeUUID == testHome.uuid)
+            check("discovery maps its Room", model.accessory(discovered.uuid)?.roomUUID == bedroom.uuid)
+            model.startHomeDiscovery()
+            check("repeated discovery does not duplicate", model.allAccessories().count == beforeDiscovery + 1)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
