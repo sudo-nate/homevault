@@ -169,8 +169,23 @@ struct AccessoryEditor: View {
                 TextField("Notes", text: $draft.notes, axis: .vertical)
                     .lineLimit(3...6)
             }
+
+            if !model.customFieldNames.isEmpty {
+                Section("Custom Fields") {
+                    ForEach(model.customFieldNames, id: \.self) { name in
+                        TextField(name, text: customBinding(name))
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
+    }
+
+    private func customBinding(_ name: String) -> Binding<String> {
+        Binding(
+            get: { draft.customFields[name] ?? "" },
+            set: { draft.customFields[name] = $0 }
+        )
     }
 
     private func save() {

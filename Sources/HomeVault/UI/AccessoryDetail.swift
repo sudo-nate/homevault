@@ -58,6 +58,17 @@ struct AccessoryDetail: View {
                 metadata(accessory, home: home?.name, room: room?.name)
                     .gridProbe("detail-metadata", area: "detail")
 
+                if !model.customFieldNames.isEmpty {
+                    Section("Custom Fields") {
+                        ForEach(model.customFieldNames, id: \.self) { name in
+                            if let value = accessory.customFields[name], !value.isEmpty {
+                                LabeledContent(name, value: value)
+                            }
+                        }
+                    }
+                    .formStyle(.grouped)
+                }
+
                 if !accessory.notes.isEmpty {
                     Section("Notes") {
                         Text(accessory.notes)

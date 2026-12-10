@@ -24,6 +24,7 @@ struct SettingsView: View {
             switch tab {
             case .general: GeneralSettings()
             case .appearance: AppearanceSettings()
+            case .customFields: CustomFieldsSettings()
             }
         }
         .formStyle(.grouped)
@@ -34,7 +35,7 @@ struct SettingsView: View {
 
 /// The Settings tabs. Snapshot mode walks through every case.
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, appearance
+    case general, appearance, customFields
 
     var id: String { rawValue }
 
@@ -42,6 +43,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .general: "General"
         case .appearance: "Appearance"
+        case .customFields: "Custom Fields"
         }
     }
 
@@ -49,7 +51,45 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .appearance: "paintpalette"
+        case .customFields: "square.and.pencil"
         }
+    }
+}
+
+/// Settings > Custom Fields: define the names; values go on each accessory.
+struct CustomFieldsSettings: View {
+    @Environment(AppModel.self) private var model
+    @State private var newName = ""
+
+    var body: some View {
+        Section("Fields") {
+            if model.customFieldNames.isEmpty {
+                Text("No custom fields yet. Add one below.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(model.customFieldNames, id: \.self) { name in
+                    HStack {
+                        Text(name)
+                        Spacer()
+                        Button("Remove", systemImage: "trash") {
+                            model.removeCustomField(named: name)
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(.red)
+                    }
+                }
+            }
+            HStack {
+                TextField("Field name", text: $newName)
+                    .onSubmit(add)
+                Button("Add") { add() }
+                    .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+    }
+
+    private func add() {
+        if model.addCustomField(named: newName) { newName = "" }
     }
 }
 

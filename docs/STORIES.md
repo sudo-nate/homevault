@@ -203,6 +203,7 @@ Screens: 06-settings.png, 08-edit-device-sheet.png
 Depends: S-004
 Acceptance:
 - [self] Adding a Custom Field in Settings makes it editable in `"Editing <Name>"` and visible in the detail pane.
+Status: done
 
 ---
 

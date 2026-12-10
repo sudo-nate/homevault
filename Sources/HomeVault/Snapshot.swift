@@ -49,7 +49,9 @@ enum Snapshot {
                 for mode in ["light", "dark"] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
                     model.sidebar = .allAccessories
-                    model.selection = model.allAccessories().first(where: { SetupCodeParser.parse($0.setupCode) != nil })?.uuid
+                    model.selection = model.allAccessories()
+                        .first(where: { !$0.customFields.isEmpty && SetupCodeParser.parse($0.setupCode) != nil })?
+                        .uuid ?? model.allAccessories().first(where: { SetupCodeParser.parse($0.setupCode) != nil })?.uuid
                     try? await Task.sleep(for: .seconds(0.8))
                     capture(to: "\(dir)/detail-\(mode).png")
                     model.copyFeedback = true

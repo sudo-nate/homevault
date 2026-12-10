@@ -230,6 +230,20 @@ enum SelfTest {
             check("Import is in the File menu",
                   menuItem(titled: "Import Backup…", in: mainMenu) != nil)
 
+            // S-017: a field defined in Settings can be filled on an accessory.
+            check("a custom field can be defined", model.addCustomField(named: "Purchase Date"))
+            check("a duplicate custom field is rejected", !model.addCustomField(named: "Purchase Date"))
+            if let target = model.accessory(outsideID) {
+                var customDraft = AccessoryDraft.from(target)
+                customDraft.customFields["Purchase Date"] = "2026-01-15"
+                model.update(outsideID, with: customDraft)
+            }
+            check("a custom value is saved", model.accessory(outsideID)?.customFields["Purchase Date"] == "2026-01-15")
+            check("a custom value is exported",
+                  model.backupDocument().accessories.first { $0.uuid == outsideID }?.customFields["Purchase Date"] == "2026-01-15")
+            check("Custom Fields is a Settings tab",
+                  SettingsTab.allCases.contains(.customFields))
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

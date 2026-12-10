@@ -80,6 +80,7 @@ struct AccessoryDraft: Sendable {
     var model: String = ""
     var serialNumber: String = ""
     var notes: String = ""
+    var customFields: [String: String] = [:]
 
     static func from(_ accessory: Accessory) -> AccessoryDraft {
         AccessoryDraft(name: accessory.name,
@@ -92,7 +93,8 @@ struct AccessoryDraft: Sendable {
                        manufacturer: accessory.manufacturer,
                        model: accessory.model,
                        serialNumber: accessory.serialNumber,
-                       notes: accessory.notes)
+                       notes: accessory.notes,
+                       customFields: accessory.customFields)
     }
 }
 
@@ -203,6 +205,10 @@ final class AppModel {
     var filter: AccessoryFilter = .all
     var searchText = ""
     var copyFeedback = false
+    /// Names defined in Settings; values live on each Accessory's customFields.
+    var customFieldNames: [String] = AppModel.readCustomFieldNames() {
+        didSet { if !Store.isOverridden { UserDefaults.standard.set(customFieldNames, forKey: "customFields") } }
+    }
     var importMessage: String?
     var importMessagePresented: Bool {
         get { importMessage != nil }
@@ -226,6 +232,26 @@ final class AppModel {
 
     init(container: ModelContainer) {
         self.container = container
+    }
+
+    private static func readCustomFieldNames() -> [String] {
+        UserDefaults.standard.stringArray(forKey: "customFields") ?? []
+    }
+
+    @discardableResult
+    func addCustomField(named name: String) -> Bool {
+        let clean = ItemTitle.clean(name)
+        guard clean != "New Item", !customFieldNames.contains(clean) else { return false }
+        customFieldNames.append(clean)
+        return true
+    }
+
+    func removeCustomField(named name: String) {
+        customFieldNames.removeAll { $0 == name }
+        for accessory in allAccessories() where accessory.customFields[name] != nil {
+            accessory.customFields[name] = nil
+        }
+        try? context.save()
     }
 
     var context: ModelContext { container.mainContext }
@@ -474,5 +500,6 @@ final class AppModel {
         accessory.model = draft.model
         accessory.serialNumber = draft.serialNumber
         accessory.notes = draft.notes
+        accessory.customFields = draft.customFields
     }
 }

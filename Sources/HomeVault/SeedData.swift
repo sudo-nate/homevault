@@ -14,6 +14,7 @@ enum SeedData {
         }
         let context = model.container.mainContext
         guard ((try? context.fetchCount(FetchDescriptor<Accessory>())) ?? 0) == 0 else { return }
+        model.customFieldNames = ["Purchase Date", "Warranty"]
 
         let home = Home(name: "cockloft")
         context.insert(home)
@@ -54,6 +55,7 @@ enum SeedData {
             accessory.serialNumber = sample.6
             accessory.inAppleHome = sample.7
             accessory.notes = index == 1 ? "Replaced after the battery died." : ""
+            if index == 1 { accessory.customFields["Warranty"] = "2027-11-04" }
             accessory.createdAt = Date.now.addingTimeInterval(Double(-index) * 3_600)
             context.insert(accessory)
         }
