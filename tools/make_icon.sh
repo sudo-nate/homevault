@@ -4,6 +4,10 @@
 #   Resources/AppIcon.icns   flat fallback for Finder views that read .icns
 # build.sh runs this when the .icon changed. Run it by hand to check errors.
 set -euo pipefail
+# actool ships with Xcode, not the Command Line Tools.
+if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
 here=${0:A:h}
 repo=${here:h}
 icon="$repo/Icon/AppIcon.icon"

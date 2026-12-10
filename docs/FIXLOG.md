@@ -20,3 +20,10 @@
 - Cause: SwiftUI drops a `.keyboardShortcut` that duplicates a standard menu command.
 - Fix: `AppKeyMonitor` installs a local `NSEvent` monitor for Command-C while no text field has focus, and `AppModel.copyCode` writes the canonical code to the pasteboard with brief feedback.
 - Rule: never rely on a SwiftUI keyboard shortcut already owned by a standard menu item; use a local key monitor or choose a different shortcut.
+
+## Icon tools could not find actool or ictool
+
+- Symptom: `tools/make_icon.sh` failed with `unable to find utility "actool"` and `tools/icon_review.sh` with "ictool not found", although Xcode was installed.
+- Cause: `xcode-select` pointed at the Command Line Tools; both utilities live inside Xcode and Icon Composer.
+- Fix: both scripts export `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` when Xcode exists and the caller did not choose a developer dir.
+- Rule: any script that calls `xcrun` or reads `xcode-select -p` must use Xcode's developer dir when Xcode is installed.

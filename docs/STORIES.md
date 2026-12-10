@@ -225,12 +225,13 @@ Acceptance:
 - [snap] About window displays the app icon, title, and version string.
 Status: done
 
-### S-020 App icon and Light/Dark Mode polish
+### S-020 App icon and Light/Dark Mode polish (doing)
 As the user, the app has a custom macOS icon and polished Light/Dark Mode styling across all views.
 Screens: 07-about.png, 09-new-devices-light.png, 10-main-light.png
 Depends: S-001
 Acceptance:
 - [snap] App icon renders cleanly and all main/sheet views look crisp in both Light and Dark Mode.
+Status: done
 
 ---
 

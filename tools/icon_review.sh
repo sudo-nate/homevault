@@ -4,6 +4,10 @@
 #   Default, Dark, TintedDark, ClearLight at 256 pt, then Default at 32 and 16 pt.
 # Usage: tools/icon_review.sh [out.png]     (default /tmp/HomeVault-icon.png)
 set -euo pipefail
+# Icon Composer's ictool lives inside Xcode, not the Command Line Tools.
+if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
 here=${0:A:h}
 repo=${here:h}
 out=${1:-/tmp/HomeVault-icon.png}
