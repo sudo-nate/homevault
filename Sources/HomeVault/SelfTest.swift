@@ -244,6 +244,10 @@ enum SelfTest {
             check("Custom Fields is a Settings tab",
                   SettingsTab.allCases.contains(.customFields))
 
+            // S-018: the Settings tabs expose every unlocked feature.
+            check("Data Export is a Settings tab", SettingsTab.allCases.contains(.dataExport))
+            check("Settings has four topic tabs", SettingsTab.allCases.count == 4)
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

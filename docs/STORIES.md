@@ -215,6 +215,7 @@ Screens: 06-settings.png
 Depends: S-015, S-017
 Acceptance:
 - [snap] Settings opens in a clean 400pt-wide grouped window with `Custom Fields` and `Data Export` unlocked and functional.
+Status: done
 
 ### S-019 About window
 As the user, I open `HomePass > About HomePass` to see the app icon, name, and version.

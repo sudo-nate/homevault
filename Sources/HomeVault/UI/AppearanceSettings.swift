@@ -57,17 +57,17 @@ private struct AccentPreview: View {
             .padding(.bottom, Space.sm)
             sidebarRow("New Devices", symbol: "exclamationmark.triangle", selected: true)
             sidebarRow("Homes", symbol: "building.2", selected: false)
-            sidebarRow("All Accessories", symbol: "square.grid.3x3", selected: false)
+            sidebarRow("Accessories", symbol: "square.grid.3x3", selected: false)
             Spacer(minLength: 0)
         }
         .padding(Space.sm)
-        .frame(width: 152)
+        .frame(width: 132)
         .background(.background.secondary)
     }
 
     private func sidebarRow(_ title: String, symbol: String, selected: Bool) -> some View {
         Label(title, systemImage: symbol)
-            .font(.footnote)
+            .font(.system(size: 11))
             .foregroundStyle(selected ? Palette.onAccent : .primary)
             .padding(.horizontal, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
@@ -83,15 +83,15 @@ private struct AccentPreview: View {
                 Text("Matter").font(.caption).foregroundStyle(Palette.accentText)
             }
             task("Bedroom Light", done: true)
-            task("onvis Motion Sensor", done: false, tag: "HomeKit")
+            task("onvis Sensor", done: false, tag: "HomeKit")
             Spacer(minLength: 0)
             // Drawn, not real controls: the preview is a picture, and real
             // controls turn gray when the window is not in front.
             HStack {
-                Label("Add Accessory", systemImage: "plus")
-                    .font(.callout.weight(.medium))
+                Label("Add", systemImage: "plus")
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Palette.onAccent)
-                    .padding(.horizontal, Space.md)
+                    .padding(.horizontal, Space.sm)
                     .frame(height: 24)
                     .background(Palette.accent, in: Capsule())
                 Spacer()
@@ -124,7 +124,7 @@ private struct AccentPreview: View {
                     .background(Palette.accent.opacity(0.15), in: Capsule())
             }
         }
-        .font(.callout)
+        .font(.caption)
     }
 }
 

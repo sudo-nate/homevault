@@ -25,17 +25,18 @@ struct SettingsView: View {
             case .general: GeneralSettings()
             case .appearance: AppearanceSettings()
             case .customFields: CustomFieldsSettings()
+            case .dataExport: DataExportSettings()
             }
         }
         .formStyle(.grouped)
         .fitsContent()
-        .frame(width: 520)
+        .frame(width: 400)
     }
 }
 
 /// The Settings tabs. Snapshot mode walks through every case.
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, appearance, customFields
+    case general, appearance, customFields, dataExport
 
     var id: String { rawValue }
 
@@ -44,6 +45,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .general: "General"
         case .appearance: "Appearance"
         case .customFields: "Custom Fields"
+        case .dataExport: "Data Export"
         }
     }
 
@@ -52,6 +54,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .appearance: "paintpalette"
         case .customFields: "square.and.pencil"
+        case .dataExport: "square.and.arrow.up"
         }
     }
 }
@@ -90,6 +93,28 @@ struct CustomFieldsSettings: View {
 
     private func add() {
         if model.addCustomField(named: newName) { newName = "" }
+    }
+}
+
+/// Settings > Data Export. Both actions call the same functions as the File
+/// menu, and nothing is paywalled or uploaded.
+struct DataExportSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section("Backup") {
+            Button("Export As…", systemImage: "square.and.arrow.up") {
+                BackupPanels.export(model: model)
+            }
+            Button("Import Backup…", systemImage: "square.and.arrow.down") {
+                BackupPanels.importBackup(model: model)
+            }
+        }
+        Section {
+            Text("Backups include all Homes, Rooms, Setup Codes, and Custom Fields. HomeVault stays offline; nothing is uploaded.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
