@@ -40,6 +40,9 @@ struct ContentView: View {
         .sheet(isPresented: $model.pickerPresented) {
             DevicePicker()
         }
+        .sheet(isPresented: $model.pdfPreviewOpen) {
+            QRPreviewSheet()
+        }
         .alert("Backup", isPresented: $model.importMessagePresented) {
             Button("OK", role: .cancel) {}
         } message: {

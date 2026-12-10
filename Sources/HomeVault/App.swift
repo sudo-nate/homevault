@@ -36,6 +36,7 @@ struct HomeVaultApp: App {
                     .keyboardShortcut("n")
                 Button("Export As…") { BackupPanels.export(model: model) }
                 Button("Import Backup…") { BackupPanels.importBackup(model: model) }
+                Button("Export QR Sheet…") { model.pdfPreviewOpen = true }
             }
             CommandMenu("Accessories") {
                 Button("Copy Setup Code") {

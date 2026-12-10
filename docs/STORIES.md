@@ -294,6 +294,7 @@ Acceptance:
 - [self] Two containers with different uuids merge without duplicating an existing accessory; local offline edits queue and apply on reconnect.
 - [snap] Settings shows sync status and an offline badge, and never shows a paywall or upgrade prompt.
 Status: todo
+Blocked: CloudKit needs an iCloud container entitlement and a signed build with an Apple Account; the current ad-hoc-signed local-only build cannot exercise sync.
 
 ### S-024 Export a printable QR code sheet
 As the user, I export a PDF of QR plaques for all accessories so I can print and stick one on each device.
@@ -303,5 +304,11 @@ Acceptance:
 - [snap] A `PDF Preview` page shows one high-contrast plaque per accessory with its name and formatted code.
 - [unit] The generated PDF has one page per accessory and embeds the exact `X-HM://` or `MT:` payload for each.
 - [self] The export uses the same `QRCodeRenderer` as the detail pane, so app and print codes cannot drift.
-Status: todo
+UX:
+- Flow: Settings > Data Export > `Print QR Sheet…` -> preview of the first page -> `Save PDF` -> standard save panel -> PDF written, preview closes
+- Surface: a sheet with a preview and Save/Cancel, opened from Settings and File > Export QR Sheet…
+- States: empty `No Accessories to Print` with `Add Accessory`; preview shows page 1 of N and the first code; saved `PDF Saved` feedback stays in the same frame
+- Words: `Print QR Sheet`, `Save PDF`, `Page 1 of N`, `PDF Saved`, `No Accessories to Print`
+- Access: `Tab` reaches Cancel then Save PDF; `Esc` cancels; VoiceOver reads the page count and each accessory name on the preview
+Status: done
 

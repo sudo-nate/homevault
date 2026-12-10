@@ -109,6 +109,9 @@ struct DataExportSettings: View {
             Button("Import Backup…", systemImage: "square.and.arrow.down") {
                 BackupPanels.importBackup(model: model)
             }
+            Button("Print QR Sheet…", systemImage: "printer") {
+                model.pdfPreviewOpen = true
+            }
         }
         Section {
             Text("Backups include all Homes, Rooms, Setup Codes, and Custom Fields. HomeVault stays offline; nothing is uploaded.")

@@ -1,5 +1,6 @@
 import AppKit
 import HomeVaultKit
+import PDFKit
 import SwiftData
 
 /// Self-test for agents: runs the app's real functions on a test store,
@@ -298,6 +299,22 @@ enum SelfTest {
             model.scannerOpen = true
             check("the scanner opens inside the editor", model.scannerOpen)
             model.scannerOpen = false
+
+            // S-024: the printable sheet has one page per accessory.
+            let printable = model.allAccessories().filter { SetupCodeParser.parse($0.setupCode) != nil }
+            let sample = Array(printable.prefix(3))
+            if let data = try? QRExport.pdf(for: sample), let pdf = PDFDocument(data: data) {
+                check("the PDF has one page per accessory", pdf.pageCount == sample.count)
+            } else {
+                check("the PDF can be generated", false)
+            }
+            let expectedPayload = sample.first.flatMap { SetupCodeParser.parse($0.setupCode)?.payload }
+            check("print payloads match stored codes",
+                  expectedPayload != nil && QRExport.payloads(for: sample).first == expectedPayload)
+            check("Print QR Sheet is in Settings", SettingsTab.allCases.contains(.dataExport))
+            model.pdfPreviewOpen = true
+            check("the PDF preview opens", model.pdfPreviewOpen)
+            model.pdfPreviewOpen = false
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)

@@ -29,6 +29,7 @@ final class VaultNavigation {
     }
     var editor: EditorTarget?
     var scannerOpen = false
+    var pdfPreviewOpen = false
     var pickerPresented = false
     var deleteCandidate: UUID?
 

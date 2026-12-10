@@ -61,6 +61,17 @@ enum Snapshot {
                 }
             }
 
+            if only == nil || only?.contains("pdfPreview") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    model.pdfPreviewOpen = true
+                    try? await Task.sleep(for: .seconds(0.9))
+                    capture(to: "\(dir)/pdfPreview-\(mode).png", window: sheetWindow())
+                    model.pdfPreviewOpen = false
+                    try? await Task.sleep(for: .seconds(0.4))
+                }
+            }
+
             if only == nil || only?.contains("homeAccess") == true {
                 for mode in ["light", "dark"] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)

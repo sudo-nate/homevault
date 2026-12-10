@@ -250,6 +250,10 @@ final class AppModel {
         get { navigation.scannerOpen }
         set { navigation.scannerOpen = newValue }
     }
+    var pdfPreviewOpen: Bool {
+        get { navigation.pdfPreviewOpen }
+        set { navigation.pdfPreviewOpen = newValue }
+    }
     var pickerPresented: Bool {
         get { navigation.pickerPresented }
         set { navigation.pickerPresented = newValue }

@@ -17,6 +17,20 @@ enum BackupPanels {
         }
     }
 
+    /// Writes a printable QR sheet through a standard macOS save panel.
+    static func exportPDF(model: AppModel) {
+        let panel = NSSavePanel()
+        panel.title = "Export QR Sheet"
+        panel.nameFieldStringValue = "HomeVault-QR-Sheet.pdf"
+        panel.allowedContentTypes = [.pdf]
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            // Build inside the hop: SwiftData models are not Sendable.
+            let data = MainActor.assumeIsolated { try? QRExport.pdf(for: model.allAccessories()) }
+            _ = try? data?.write(to: url, options: .atomic)
+        }
+    }
+
     static func importBackup(model: AppModel) {
         let panel = NSOpenPanel()
         panel.title = "Import HomeVault Backup"
