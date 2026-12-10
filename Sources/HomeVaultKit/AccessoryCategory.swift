@@ -23,7 +23,7 @@ public enum AccessoryCategory: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .none, .other: "square.grid.3x3"
         case .light, .lightBulb: "lightbulb"
-        case .outlet: "plug"
+        case .outlet: "powerplug"
         case .wallSwitch: "switch.2"
         case .sensor: "waveform.path.ecg"
         case .tv: "tv"

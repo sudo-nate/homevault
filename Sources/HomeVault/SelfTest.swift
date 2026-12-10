@@ -254,6 +254,19 @@ enum SelfTest {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             check("the app has a version string", version?.isEmpty == false)
 
+            // Every symbol used by the app and its categories must exist.
+            let symbols = Set([
+                "exclamationmark.triangle", "building.2", "square.grid.3x3",
+                "line.3.horizontal.decrease.circle", "plus", "magnifyingglass",
+                "doc.on.doc", "house.fill", "house", "trash", "gearshape",
+                "paintpalette", "square.and.pencil", "square.and.arrow.up",
+                "square.and.arrow.down", "square.stack.3d.up",
+            ] + AccessoryCategory.allCases.map(\.symbol))
+            for symbol in symbols.sorted() {
+                check("symbol \(symbol) exists",
+                      NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil)
+            }
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

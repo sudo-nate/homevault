@@ -41,3 +41,10 @@
 - Cause: AppKit gave the Cancel button initial focus when no field was focused.
 - Fix: the editor applies `.noInitialFocus()` for edit mode only, and DevicePicker applies it always. New Accessory keeps focusing its Name field.
 - Rule: every sheet that is not a typing task gets `.noInitialFocus()`.
+
+## Outlet accessories had no icon
+
+- Symptom: the self-test reported `FAIL symbol plug exists`, and Outlet rows rendered without an icon.
+- Cause: `plug` is not an SF Symbol on macOS 26; `powerplug` is.
+- Fix: `AccessoryCategory.outlet` now uses `powerplug`, and the self-test checks that every symbol used by the app and its categories exists.
+- Rule: add every SF Symbol name to the self-test's symbol check before shipping.
