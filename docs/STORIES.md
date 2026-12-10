@@ -240,3 +240,54 @@ Status: done
 - **HomePass+ subscription & 3-day free trial upsell banner** (`06-settings.png`) — Vendor monetization; all features (`Custom Fields`, `Data Export`) are unlocked by default.
 - **Rate HomePass / Share HomePass / Contact Developer** (`06-settings.png`) — Vendor store/support links not needed in personal rebuild.
 - **More from Pearce Media (`HomeCam` cross-promo)** (`06-settings.png`) — Vendor cross-promotion.
+
+---
+
+## Later (version two)
+
+Taken from `docs/BRIEF.md` > "Not in version one" and the "and/or printable PDF"
+clause of S-015. These are real jobs, not vendor features, so they are backlog
+rather than dropped. Acceptance lines name the check and the snapshot page that
+will show the result. No UX block yet: `improve-loop` adds it just before each
+story is built.
+
+### S-021 Discover live accessories from Apple Home
+As the user, I open `New Devices` and see real HomeKit/Matter accessories from my Apple Home that have no saved Setup Code, without typing them myself.
+Screens: `docs/screens/02-new-devices.png`, snapshot page `newDevices` and `editor-new`
+Depends: S-009
+Acceptance:
+- [manual] On a Mac with Home data and Home Access permission granted, the `New Devices` badge matches accessories in Apple Home without a saved code.
+- [self] A denied or missing permission shows a clear "Enable Home Access" state instead of an empty list, and the app still works offline.
+- [unit] A discovered accessory maps to the local Home/Room/Category names from the vault when they match.
+Status: todo
+
+### S-022 Scan a QR setup code with the camera
+As the user, I open the Change Code field and scan a printed HomeKit or Matter code with the Mac camera instead of typing it.
+Screens: snapshot page `editor-new`, `editor-edit`
+Depends: S-002
+Acceptance:
+- [manual] With camera permission granted, holding a code to the camera fills the Setup Code field and the QR plaque updates live.
+- [self] A denied or missing camera permission leaves manual entry fully usable and explains why scanning is unavailable.
+- [unit] A scanned payload is parsed by the same `SetupCodeParser` used for typed codes, with no duplicate code model.
+Status: todo
+
+### S-023 Sync the vault across Macs with iCloud
+As the user, I sign in with my Apple Account on two Macs and my accessories, Homes, Rooms, and Custom Fields appear on both without importing a file.
+Screens: snapshot page `settings-dataExport`, `allAccessories`
+Depends: S-016
+Acceptance:
+- [manual] An accessory added on one Mac appears on the other within a minute, with the same Setup Code and Custom Fields.
+- [self] Two containers with different uuids merge without duplicating an existing accessory; local offline edits queue and apply on reconnect.
+- [snap] Settings shows sync status and an offline badge, and never shows a paywall or upgrade prompt.
+Status: todo
+
+### S-024 Export a printable QR code sheet
+As the user, I export a PDF of QR plaques for all accessories so I can print and stick one on each device.
+Screens: snapshot page `pdf-preview` (new page to add to `Snapshot.swift`), `detail`
+Depends: S-015
+Acceptance:
+- [snap] A `PDF Preview` page shows one high-contrast plaque per accessory with its name and formatted code.
+- [unit] The generated PDF has one page per accessory and embeds the exact `X-HM://` or `MT:` payload for each.
+- [self] The export uses the same `QRCodeRenderer` as the detail pane, so app and print codes cannot drift.
+Status: todo
+
