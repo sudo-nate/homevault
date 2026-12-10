@@ -28,6 +28,7 @@ final class VaultNavigation {
         didSet { MenuState.shared.update(selection) }
     }
     var editor: EditorTarget?
+    var scannerOpen = false
     var pickerPresented = false
     var deleteCandidate: UUID?
 

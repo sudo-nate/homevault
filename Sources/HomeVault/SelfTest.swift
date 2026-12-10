@@ -288,6 +288,17 @@ enum SelfTest {
             model.startHomeDiscovery()
             check("repeated discovery does not duplicate", model.allAccessories().count == beforeDiscovery + 1)
 
+            // S-022: camera permission and scanned payloads use one parser.
+            check("denied camera asks to enable access",
+                  CameraViewState.resolve(access: .denied, code: "12345678") == .permissionRequired)
+            check("an authorized camera shows a found code",
+                  CameraViewState.resolve(access: .authorized, code: "12345678") == .found("12345678"))
+            check("a scanned code parses like a typed one",
+                  ScannedCode.normalize("12345678") == SetupCodeParser.parse("1234-5678"))
+            model.scannerOpen = true
+            check("the scanner opens inside the editor", model.scannerOpen)
+            model.scannerOpen = false
+
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }

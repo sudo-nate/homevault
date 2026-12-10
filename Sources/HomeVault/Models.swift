@@ -246,6 +246,10 @@ final class AppModel {
         get { navigation.editor }
         set { navigation.editor = newValue }
     }
+    var scannerOpen: Bool {
+        get { navigation.scannerOpen }
+        set { navigation.scannerOpen = newValue }
+    }
     var pickerPresented: Bool {
         get { navigation.pickerPresented }
         set { navigation.pickerPresented = newValue }

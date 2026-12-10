@@ -110,6 +110,23 @@ enum Snapshot {
                 }
             }
 
+            if only == nil || only?.contains("scanner") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    model.sidebar = .allAccessories
+                    if let accessory = model.allAccessories().first(where: { SetupCodeParser.parse($0.setupCode) != nil }) {
+                        model.selection = accessory.uuid
+                        model.requestEdit(accessory.uuid)
+                        model.scannerOpen = true
+                        try? await Task.sleep(for: .seconds(0.9))
+                        capture(to: "\(dir)/scanner-\(mode).png", window: sheetWindow())
+                        model.scannerOpen = false
+                        model.closeEditor()
+                        try? await Task.sleep(for: .seconds(0.4))
+                    }
+                }
+            }
+
             if only == nil || only?.contains("picker") == true {
                 for mode in ["light", "dark"] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)

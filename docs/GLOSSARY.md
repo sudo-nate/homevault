@@ -13,3 +13,5 @@
 | Custom Fields | User-defined key/value metadata pairs attached to an Accessory | attributes, tags |
 | Home Access | macOS permission to read Homes and accessories from Apple Home | HomeKit permission, pairing access |
 | Enable Home Access | The inline state shown in New Devices when Home Access is not granted | allow, authorize, connect |
+| Camera Access | macOS permission to use the camera to read a QR setup code | scanner permission, video access |
+| Scan with Camera | Read a QR setup code with the camera instead of typing it | scan code, capture code |

@@ -43,26 +43,24 @@ struct AccessoryEditor: View {
     private var availableRooms: [Room] { model.rooms(in: selectedHome) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            ScrollView {
-                VStack(spacing: Space.lg) {
-                    SetupCodePlaque(code: draft.setupCode)
-                        .frame(maxWidth: .infinity)
-                    Button("Change Code") { showingCode.toggle(); focus = .code }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Palette.accentText)
-                    if showingCode || !codeIsValid { codeEntry }
-                    fields
+        Group {
+            if model.scannerOpen {
+                ScanCodeView { code in
+                    draft.setupCode = code
+                    showingCode = true
+                    model.scannerOpen = false
+                } onCancel: {
+                    model.scannerOpen = false
                 }
-                .padding(Space.md)
+            } else {
+                editorContent
             }
         }
         .gridArea("editor")
-        .frame(width: 560, height: 640)
+        .frame(width: 560, height: model.scannerOpen ? 480 : 640)
         // A new accessory focuses its Name field; an edit opens calm, with
-        // no focus ring on Cancel.
-        .modifier(CalmSheet(calm: existing != nil))
+        // no focus ring on Cancel. The scanner owns its own focus behavior.
+        .modifier(CalmSheet(calm: existing != nil && !model.scannerOpen))
         .task {
             guard !populated else { return }
             if let existing { draft = AccessoryDraft.from(existing) }
@@ -93,6 +91,29 @@ struct AccessoryEditor: View {
             }
         } message: {
             Text("Add a Room inside the selected Home.")
+        }
+    }
+
+    private var editorContent: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(spacing: Space.lg) {
+                    SetupCodePlaque(code: draft.setupCode)
+                        .frame(maxWidth: .infinity)
+                    HStack(spacing: Space.lg) {
+                        Button("Change Code") { showingCode.toggle(); focus = .code }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Palette.accentText)
+                        Button("Scan with Camera") { model.scannerOpen = true }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Palette.accentText)
+                    }
+                    if showingCode || !codeIsValid { codeEntry }
+                    fields
+                }
+                .padding(Space.md)
+            }
         }
     }
 

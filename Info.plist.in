@@ -14,5 +14,6 @@
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSHomeKitUsageDescription</key><string>HomeVault uses Home Access to show devices from your Apple Home so you can save their setup codes.</string>
+<key>NSCameraUsageDescription</key><string>HomeVault uses the camera to read QR setup codes you want to save.</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>

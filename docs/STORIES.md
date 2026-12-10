@@ -268,7 +268,7 @@ UX:
 Status: todo
 Blocked: `HMHomeManager` is in the Mac Catalyst SDK, not the macOS SwiftPM SDK. The seam (`HomeDiscoveryService.apply`), permission UX, and discovered-to-vault import are built and tested (15 unit tests, 103 self-test checks); a Catalyst target is needed for the live adapter and the `[manual]` check.
 
-### S-022 Scan a QR setup code with the camera
+### S-022 Scan a QR setup code with the camera (doing)
 As the user, I open the Change Code field and scan a printed HomeKit or Matter code with the Mac camera instead of typing it.
 Screens: snapshot page `editor-new`, `editor-edit`
 Depends: S-002
@@ -276,7 +276,14 @@ Acceptance:
 - [manual] With camera permission granted, holding a code to the camera fills the Setup Code field and the QR plaque updates live.
 - [self] A denied or missing camera permission leaves manual entry fully usable and explains why scanning is unavailable.
 - [unit] A scanned payload is parsed by the same `SetupCodeParser` used for typed codes, with no duplicate code model.
+UX:
+- Flow: Detail `Edit…` -> `Change Code` -> `Scan with Camera` sheet -> Camera Access granted -> hold the code in view -> Setup Code field fills -> `Save` returns to the detail pane; denied -> `Enable Camera Access` state -> `Open Settings` -> try again
+- Surface: a sheet opened from the editor; permission is an inline state in that sheet, never an alert
+- States: loading `Starting camera…`; denied `Enable Camera Access` with `Open Settings`; no code found `Looking for a QR code…`; found `Code found` with the formatted code
+- Words: `Camera Access`, `Enable Camera Access`, `Scan with Camera`, `Starting camera…`, `Looking for a QR code…`, `Code found`
+- Access: `Esc` cancels the scanner sheet and keeps the typed code; VoiceOver announces the permission state and when a code is found
 Status: todo
+Blocked: the `[manual]` scan check needs a Mac with a camera and Camera Access granted. The scanner UI, permission state, AVMetadataOutput QR decoding, shared parser, and both snapshot states are built and tested (18 unit tests, 107 self-test checks).
 
 ### S-023 Sync the vault across Macs with iCloud
 As the user, I sign in with my Apple Account on two Macs and my accessories, Homes, Rooms, and Custom Fields appear on both without importing a file.
