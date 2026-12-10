@@ -86,5 +86,6 @@ struct DevicePicker: View {
             .padding(Space.md)
         }
         .frame(width: 520, height: 560)
+        .noInitialFocus()
     }
 }

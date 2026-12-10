@@ -27,3 +27,17 @@
 - Cause: `xcode-select` pointed at the Command Line Tools; both utilities live inside Xcode and Icon Composer.
 - Fix: both scripts export `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` when Xcode exists and the caller did not choose a developer dir.
 - Rule: any script that calls `xcrun` or reads `xcode-select -p` must use Xcode's developer dir when Xcode is installed.
+
+## Snapshots showed no sidebar
+
+- Symptom: every page snapshot lost the NavigationSplitView sidebar, leaving only the list and detail columns.
+- Cause: SwiftUI persists the split view's column frames (including "collapsed") in the `NSSplitView Subview Frames main, SidebarNavigationSplitView` UserDefaults key. `tools/snap.sh` cleared saved window state files but not that key.
+- Fix: `tools/snap.sh` deletes that key before every run.
+- Rule: clear persisted split-view and column state in the test harness, not just saved window state files.
+
+## An unrequested focus ring on Cancel
+
+- Symptom: the Edit accessory and Pick a Device sheets opened with a blue focus ring on Cancel; only New Accessory should focus a field on open.
+- Cause: AppKit gave the Cancel button initial focus when no field was focused.
+- Fix: the editor applies `.noInitialFocus()` for edit mode only, and DevicePicker applies it always. New Accessory keeps focusing its Name field.
+- Rule: every sheet that is not a typing task gets `.noInitialFocus()`.

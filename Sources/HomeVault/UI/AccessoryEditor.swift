@@ -60,6 +60,9 @@ struct AccessoryEditor: View {
         }
         .gridArea("editor")
         .frame(width: 560, height: 640)
+        // A new accessory focuses its Name field; an edit opens calm, with
+        // no focus ring on Cancel.
+        .modifier(CalmSheet(calm: existing != nil))
         .task {
             guard !populated else { return }
             if let existing { draft = AccessoryDraft.from(existing) }
@@ -90,6 +93,13 @@ struct AccessoryEditor: View {
             }
         } message: {
             Text("Add a Room inside the selected Home.")
+        }
+    }
+
+    private struct CalmSheet: ViewModifier {
+        let calm: Bool
+        func body(content: Content) -> some View {
+            if calm { content.noInitialFocus() } else { content }
         }
     }
 
