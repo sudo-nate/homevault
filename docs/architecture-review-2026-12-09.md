@@ -140,3 +140,90 @@ Plan: one commit per step, after M4.
 None **Strong**. The self-test card is the most valuable, but it can land with
 the M4 work rather than interrupt the milestone. Continue with M4, then do the
 test split and the store split together if M4 confirms both callers.
+
+## M4 / final check-in (same day)
+
+Survey after M4: 20 of 20 stories done. `Models.swift` grew to 505 lines (still
+under the 600-line signal), `SelfTest.swift` to 284 lines with 71 checks, and
+both are the hottest files. No duplicate private structs. `HomeVaultKit` now has
+a second consumer (the self-test and the export/import panels) and a second
+target's worth of pure rules.
+
+### Split AppModel into VaultStore and VaultNavigation  [Strong]
+
+Files: `Sources/HomeVault/Models.swift` (505 lines)
+Signal: crossed 500 lines; M4 added import/export, so there are now three
+non-UI callers of CRUD (File menu, Settings, self-test) plus the views. The
+review from M2 and M3 predicted this second caller.
+Problem: `AppModel` mixes document operations (save, edit, delete, undo,
+import, export, fetch) with transient UI state (sidebar, filter, search,
+selection, editor, dialogs, feedback). A view that only needs `searchText`
+observes a model that also writes the store; a self-test that only needs CRUD
+has to build an `AppModel` with UI state it never uses.
+Proposal:
+
+```swift
+@MainActor final class VaultStore {
+    let context: ModelContext
+    func allHomes() -> [Home]
+    func allRooms() -> [Room]
+    func allAccessories() -> [Accessory]
+    func accessory(_ uuid: UUID?) -> Accessory?
+    func saveNew(_ draft: AccessoryDraft) -> UUID
+    func update(_ uuid: UUID, with draft: AccessoryDraft)
+    func delete(_ uuid: UUID, undo: UndoManager?)
+    func restore(_ backup: AccessoryBackup)
+    func importBackup(_ document: BackupDocument) -> Int
+    func backupDocument() -> BackupDocument
+}
+
+@MainActor final class VaultNavigation {   // sidebar, filter, search,
+    var sidebar: SidebarItem?              // selection, editor, dialogs
+    var filter: AccessoryFilter
+    var searchText: String
+    func visibleAccessories(_ all: [Accessory], page: SidebarItem) -> [Accessory]
+}
+
+@Observable @MainActor final class AppModel {   // composes both, keeps old surface
+    let store: VaultStore
+    let navigation: VaultNavigation
+}
+```
+
+Benefits: CRUD has one interface for the UI, menus, Settings, and tests;
+navigation changes no longer invalidate a store-bound view; the next feature
+(search scopes, batch import) lands in one layer.
+Proof of same behavior: 71 self-test checks print the same PASS lines, 11
+unit tests pass, and all 26 light/dark snapshots are unchanged byte for byte.
+Plan: one commit per step — add `VaultStore` and move CRUD, add
+`VaultNavigation` and move view state, then leave `AppModel` as a thin
+composition that forwards the existing names so no view changes at once.
+
+### Split the self-test into per-story functions  [Worth exploring]
+
+Files: `Sources/HomeVault/SelfTest.swift` (284 lines)
+Signal: three test failures came from earlier checks leaving selection, row
+counts, or metadata changed; the same kind of bug happened three times.
+Problem: adding a check means reading the whole file to know what state is left
+behind; one failure cascades.
+Proposal: one `@MainActor func check_<StoryID>()` per story, each with fresh
+setup, called from a list in the runner.
+Benefits: checks can be read and reverted one story at a time.
+Proof of same behavior: the same 71 PASS lines.
+Plan: one commit after the store split, since each function can then use its
+own `VaultStore`.
+
+### Top recommendation — chosen
+
+**Split AppModel into VaultStore and VaultNavigation.** It is the only Strong
+card: two earlier reviews predicted the second caller, M4 delivered it, and
+the file crossed 500 lines. Do the split in steps with the proof above; leave
+the self-test split for later.
+
+### Considered, not recommended at the end
+
+- Rewriting search as Core Data predicates: current filtering is correct and
+  fast at this size; no benchmark shows a need.
+- A printable QR PDF export (S-015 mentioned "and/or"): not required by the
+  acceptance criteria; JSON covers the full backup job.
+- Live HomeKit discovery: explicitly out of scope in `docs/BRIEF.md`.
