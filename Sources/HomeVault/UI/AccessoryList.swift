@@ -6,6 +6,7 @@ import SwiftUI
 /// arrow keys and Delete work the way people expect on a Mac.
 struct AccessoryList: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
     @ObservedObject private var searchFocus = SearchFocus.shared
     @FocusState private var searchFocused: Bool
     @Query(sort: \Accessory.createdAt, order: .reverse) private var accessories: [Accessory]
@@ -124,9 +125,14 @@ struct AccessoryList: View {
                 ContentUnavailableView {
                     Label("Enable Home Access", systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text("Allow Home Access to see devices from Apple Home. You can still add accessories offline.")
+                    Text(model.homeAccess.unavailableReason
+                         ?? "Allow Home Access to see devices from Apple Home. You can still add accessories offline.")
                 } actions: {
-                    Link("Open Settings", destination: Self.homePrivacyURL)
+                    if model.homeAccess.unavailableReason != nil {
+                        Button("Open Settings") { openSettings() }
+                    } else {
+                        Link("Open Settings", destination: Self.homePrivacyURL)
+                    }
                     Button("Add Accessory") { model.requestNew() }
                 }
             default:

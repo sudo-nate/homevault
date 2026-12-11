@@ -1,6 +1,6 @@
 import Foundation
 
-/// An accessory Apple Home reports that the vault has no Setup Code for yet.
+/// An accessory a live source reports that the vault has no Setup Code for yet.
 public struct DiscoveredDevice: Sendable, Equatable {
     public let uuid: UUID
     public let name: String

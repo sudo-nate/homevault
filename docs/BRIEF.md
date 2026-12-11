@@ -37,7 +37,7 @@ Native macOS look with a Purple brand accent (matching `HomePass.app`), high-con
 
 ## Not in version one
 
-- Live Apple Home (`HMHomeManager`) discovery (requires Mac Catalyst; V1 uses local Homes/Rooms + JSON import/export)
+- Live Apple Home (`HMHomeManager`) discovery (requires Mac Catalyst; live discovery reads Home Assistant instead)
 - iCloud sync across devices (later: CloudKit)
 - Camera QR scanning on Mac (manual code entry + generated scannable QR plaques in V1)
 - Subscriptions, paywalls, or cross-promotion (`HomePass+` dropped)

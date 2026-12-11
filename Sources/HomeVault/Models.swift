@@ -203,7 +203,8 @@ final class AppModel {
     let container: ModelContainer
     let store: VaultStore
     let navigation: VaultNavigation
-    let homeAccess = HomeDiscoveryService()
+    let homeAssistant = HomeAssistantSettings()
+    let homeAccess: HomeDiscoveryService
 
     /// The window's undo manager, supplied by ContentView, so Cmd+Z reverses a delete.
     var undoManager: UndoManager?
@@ -271,6 +272,9 @@ final class AppModel {
         self.container = container
         self.store = VaultStore(context: container.mainContext)
         self.navigation = VaultNavigation()
+        let discovery = HomeDiscoveryService(settings: homeAssistant)
+        self.homeAccess = discovery
+        discovery.onDiscovered = { [weak self] _ in self?.importDiscovered() }
     }
 
     @discardableResult
@@ -294,17 +298,40 @@ final class AppModel {
     }
 
     /// Called once at launch; discovered devices become New Devices rows.
+    /// A live run finishes after this returns, and the service calls back
+    /// into `importDiscovered()` when it does.
     func startHomeDiscovery() {
         homeAccess.start()
+        importDiscovered()
+    }
+
+    /// Asks Home Assistant for its devices now, from the menu.
+    func refreshDiscovery() {
+        homeAccess.refresh()
+    }
+
+    /// Brings the service's discovered devices into the vault. Home
+    /// Assistant has one location, not named homes, so a device with no
+    /// home name lands in the vault's only Home, or a Home named "Home"
+    /// when the vault has none yet. A room name that does not exist yet is
+    /// created under that Home, so a discovered device keeps its room.
+    func importDiscovered() {
         guard homeAccess.access == .authorized, !homeAccess.discovered.isEmpty else { return }
         store.importDiscovered(homeAccess.discovered,
                                resolveHome: { name in
-                                   guard let name else { return nil }
-                                   return allHomes().first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                                   if let name {
+                                       return allHomes().first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                                           ?? createHome(named: name)
+                                   }
+                                   let homes = allHomes()
+                                   if homes.count == 1 { return homes[0] }
+                                   if homes.isEmpty { return createHome(named: "Home") }
+                                   return nil
                                },
                                resolveRoom: { home, name in
                                    guard let name else { return nil }
                                    return rooms(in: home).first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                                       ?? createRoom(named: name, in: home)
                                })
     }
 

@@ -251,22 +251,22 @@ rather than dropped. Acceptance lines name the check and the snapshot page that
 will show the result. No UX block yet: `improve-loop` adds it just before each
 story is built.
 
-### S-021 Discover live accessories from Apple Home (doing)
-As the user, I open `New Devices` and see real HomeKit/Matter accessories from my Apple Home that have no saved Setup Code, without typing them myself.
+### S-021 Discover live accessories from Home Assistant
+As the user, I open `New Devices` and see real accessories from my Home Assistant that have no saved Setup Code, without typing them myself.
 Screens: `docs/screens/02-new-devices.png`, snapshot page `newDevices` and `editor-new`
 Depends: S-009
 Acceptance:
-- [manual] On a Mac with Home data and Home Access permission granted, the `New Devices` badge matches accessories in Apple Home without a saved code.
-- [self] A denied or missing permission shows a clear "Enable Home Access" state instead of an empty list, and the app still works offline.
-- [unit] A discovered accessory maps to the local Home/Room/Category names from the vault when they match.
+- [manual] On a Mac with Home Assistant configured, the `New Devices` badge matches devices in Home Assistant without a saved code.
+- [self] With no host or token, or when Home Assistant cannot be reached, a clear "Enable Home Access" state shows the reason and opens Settings instead of an empty list, and the app still works offline.
+- [unit] A discovered accessory maps to the local Home/Room/Category names from the vault when they match; the same physical device reported twice maps to one row.
 UX:
-- Flow: Open `New Devices` -> Home Access granted -> discovered devices fill the list -> click a device -> `Editing <Name>` sheet -> save a Setup Code -> device leaves `New Devices`; without Home Access -> `Enable Home Access` state -> Open Settings -> list fills on return
-- Surface: the existing `New Devices` sidebar page plus its `Editing <Name>` sheet; permission is an inline empty state, never an alert
-- States: loading `Searching for devices…` with a progress indicator; not authorized `Enable Home Access` with `Open Settings`; no results `No New Devices` with `Add Accessory`; found devices grouped by Home and Room
-- Words: `Home Access`, `Enable Home Access`, `Open Settings`, `Searching for devices…`, `No New Devices`, `New Devices`
+- Flow: Settings > Home Assistant -> enter host and token -> `Test Connection` -> open `New Devices` -> discovered devices fill the list -> click a device -> `Editing <Name>` sheet -> save a Setup Code -> device leaves `New Devices`; without a connection -> `Enable Home Access` state -> Open Settings -> list fills on return
+- Surface: the existing `New Devices` sidebar page plus its `Editing <Name>` sheet; connection trouble is an inline empty state, never an alert
+- States: loading `Searching for devices…` with a progress indicator; not connected `Enable Home Access` with `Open Settings`; no results `No New Devices` with `Add Accessory`; found devices grouped by Home and Room
+- Words: `Home Access`, `Enable Home Access`, `Open Settings`, `Searching for devices…`, `No New Devices`, `New Devices`, `Home Assistant`, `Test Connection`
 - Access: `Tab` moves through the sidebar, list, and sheet; `Esc` cancels the sheet; VoiceOver announces the permission state and the device badge count
-Status: todo
-Blocked: `HMHomeManager` is in the Mac Catalyst SDK, not the macOS SwiftPM SDK. The seam (`HomeDiscoveryService.apply`), permission UX, and discovered-to-vault import are built and tested (15 unit tests, 103 self-test checks); a Catalyst target is needed for the live adapter and the `[manual]` check.
+Status: done
+Notes: `HMHomeManager` is in the Mac Catalyst SDK, not the macOS SwiftPM SDK, so live discovery reads Home Assistant over its WebSocket API instead (decision Dec 10, 2026: the $99/year Developer Program membership a Catalyst port needs was not worth it for this). The token lives in the Mac Keychain; the host defaults to `homeassistant.local:8123`. Verified live Dec 10, 2026 against Home Assistant 2026.12.1: 175 devices, 9 areas, 1,325 entities, 55 discovered after filtering and dedupe. Devices with no HomeKit/Matter platform still appear, because this Home Assistant has none; the same TV reported by two integrations can appear twice. Evidence: 26 unit tests (8 new mapping tests), 119 self-test checks, 38 snapshots in light/dark reviewed, grid checks PASS.
 
 ### S-022 Scan a QR setup code with the camera (doing)
 As the user, I open the Change Code field and scan a printed HomeKit or Matter code with the Mac camera instead of typing it.

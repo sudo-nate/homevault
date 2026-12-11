@@ -47,6 +47,8 @@ struct HomeVaultApp: App {
                 Button("Find Accessory") { SearchFocus.shared.focus() }
                     .keyboardShortcut("f")
                 Button("Pick a Device…") { model.pickerPresented = true }
+                Button("Discover Devices") { model.refreshDiscovery() }
+                    .keyboardShortcut("d", modifiers: [.command, .shift])
                 Button("Delete Accessory") {
                     if let uuid = menu.selection { model.requestDelete(uuid) }
                 }

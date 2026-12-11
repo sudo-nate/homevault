@@ -22,7 +22,8 @@ the persistence, navigation, and presentation layers on top of it.
 | Views | `Sources/HomeVault/UI/`, `ContentView.swift` | `Sidebar`, `AccessoryList`, `AccessoryDetail`, `AccessoryEditor`, `DevicePicker` |
 | List rules | `Sources/HomeVault/Models.swift` | `AccessoryFilter`, `AppModel.visibleAccessories(_:page:)`, `searchText` |
 | Key commands | `Sources/HomeVault/UI/KeyCommands.swift` | `AppKeyMonitor` for shortcuts owned by standard menus |
-| Discovery seam | `Sources/HomeVaultKit/HomeDiscovery.swift`, `HomeVault/HomeDiscoveryService.swift` | permission state, discovered devices, Catalyst adapter hook |
+| Discovery seam | `Sources/HomeVaultKit/HomeDiscovery.swift`, `HomeVault/HomeDiscoveryService.swift` | permission state, discovered devices, Home Assistant adapter hook |
+| Home Assistant | `Sources/HomeVaultKit/HomeAssistantMapping.swift`, `HomeVault/HomeAssistantClient.swift`, `HomeVault/HomeAssistantSettings.swift` | WebSocket registry lists, pure device mapping, Keychain token, Settings tab |
 | Scanning | `Sources/HomeVaultKit/CameraScanning.swift`, `HomeVault/UI/ScanCodeView.swift` | camera permission state, shared QR parser, AVMetadataOutput preview |
 | Print export | `Sources/HomeVault/UI/QRExport.swift`, `QRPreviewSheet.swift` | one PDF page per accessory, same QR renderer as the detail pane |
 | Theme and grid | `Sources/HomeVault/UI/Theme.swift`, `Grid.swift`, `WindowBehavior.swift` | `Palette`, `Space`, `.noInitialFocus()`, `.fitsContent()` |
@@ -39,6 +40,10 @@ Pure rules in `HomeVaultKit` are nonisolated and `Sendable`.
   phone scans. Unit tests and the self-test call it from outside the views.
 - `AccessoryDraft` is the seam between the editor sheet and the store: Cancel
   throws the value away, Save applies it in one call.
+- `HomeAssistantMapper` is the seam between Home Assistant and the vault:
+  registry records go in, `DiscoveredDevice` rows come out, and the client
+  never sees the vault. The token never leaves the Keychain, and discovery
+  always degrades to the local data when Home Assistant is not there.
 
 ## Data flow
 

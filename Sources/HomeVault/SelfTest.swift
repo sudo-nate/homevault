@@ -244,10 +244,12 @@ enum SelfTest {
                   model.backupDocument().accessories.first { $0.uuid == outsideID }?.customFields["Purchase Date"] == "2026-01-15")
             check("Custom Fields is a Settings tab",
                   SettingsTab.allCases.contains(.customFields))
+            check("Home Assistant is a Settings tab",
+                  SettingsTab.allCases.contains(.homeAssistant))
 
             // S-018: the Settings tabs expose every unlocked feature.
             check("Data Export is a Settings tab", SettingsTab.allCases.contains(.dataExport))
-            check("Settings has four topic tabs", SettingsTab.allCases.count == 4)
+            check("Settings has five topic tabs", SettingsTab.allCases.count == 5)
 
             // S-019: the standard About panel carries the icon and version.
             check("About HomeVault is in the app menu",
@@ -267,6 +269,31 @@ enum SelfTest {
                 check("symbol \(symbol) exists",
                       NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil)
             }
+
+            // S-021: Home Assistant discovery maps devices into the vault.
+            let haSnapshot = HomeAssistantSnapshot(
+                devices: [HADevice(id: "ha-bulb", name: "Hall Bulb", manufacturer: "Meross",
+                                   model: "msl120d", area_id: "entrance")],
+                areas: [HAArea(area_id: "entrance", name: "Entrance")],
+                entities: [HAEntity(entity_id: "light.hall_bulb", device_id: "ha-bulb",
+                                    platform: "meross_lan")])
+            let haFound = HomeAssistantMapper.discover(snapshot: haSnapshot)
+            check("Home Assistant maps a bulb", haFound.count == 1 && haFound[0].category == .lightBulb)
+            check("Home Assistant maps its room", haFound[0].roomName == "Entrance")
+            check("Home Assistant leaves the home unnamed", haFound[0].homeName == nil)
+            let atticDevice = DiscoveredDevice(uuid: UUID(), name: "Attic Bulb",
+                                               homeName: "cockloft", roomName: "Attic", category: .lightBulb)
+            model.homeAccess.setTestState(access: .authorized, devices: [atticDevice])
+            let beforeAttic = model.allAccessories().count
+            model.startHomeDiscovery()
+            check("discovery adds the new device", model.allAccessories().count == beforeAttic + 1)
+            check("discovery creates the missing room",
+                  model.rooms(in: testHome).contains { $0.name == "Attic" })
+            check("a discovered device lands in its room",
+                  model.accessory(atticDevice.uuid)?.roomUUID
+                    == model.rooms(in: testHome).first { $0.name == "Attic" }?.uuid)
+            check("Discover Devices is in the Accessories menu",
+                  menuItem(titled: "Discover Devices", in: mainMenu) != nil)
 
             // S-021: permission state and discovery imports without duplicates.
             model.homeAccess.setTestState(access: .denied)

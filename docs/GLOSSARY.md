@@ -11,7 +11,9 @@
 | Change Code | Edit or scan the Setup Code on an Accessory | update PIN, replace QR |
 | Filter | Narrow the visible list (`All`, `In Apple Home`, `Not in Apple Home`) | sort, view |
 | Custom Fields | User-defined key/value metadata pairs attached to an Accessory | attributes, tags |
-| Home Access | macOS permission to read Homes and accessories from Apple Home | HomeKit permission, pairing access |
-| Enable Home Access | The inline state shown in New Devices when Home Access is not granted | allow, authorize, connect |
+| Home Assistant | The local hub HomeVault reads live devices, areas, and entities from | Apple Home, cloud service |
+| Home Access | The app's connection to Home Assistant that lists live devices | HomeKit permission, pairing access |
+| Enable Home Access | The inline state shown in New Devices when Home Assistant is not connected | allow, authorize, connect |
+| Test Connection | Checks the Home Assistant host and token in Settings and reports what came back | ping, health check |
 | Camera Access | macOS permission to use the camera to read a QR setup code | scanner permission, video access |
 | Scan with Camera | Read a QR setup code with the camera instead of typing it | scan code, capture code |

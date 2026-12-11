@@ -76,7 +76,9 @@ enum Snapshot {
                 for mode in ["light", "dark"] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
                     model.sidebar = .newDevices
-                    model.homeAccess.setTestState(access: .denied)
+                    model.homeAccess.setTestState(
+                        access: .denied,
+                        reason: "Add your Home Assistant host and token in Settings to discover devices.")
                     // A search with no matches forces the empty state, where
                     // the permission message belongs.
                     model.searchText = "no-such-device"
